@@ -102,6 +102,114 @@
       --bevel-in: inset -1px -1px #ffffff, inset 1px 1px #808080, inset -2px -2px #dfdfdf, inset 2px 2px #0a0a0a;
     }
 
+    [data-theme="dark"] {
+      --bg-outer: #0f1115;
+      --bg-panel: #14171d;
+      --bg-elevated: #171a21;
+      --bg-input: #0b0d11;
+      --bg-msg-me: #1d2a3a;
+      --bg-msg-peer: #1a1e26;
+      --bg-hover: #222733;
+      --text-main: #e6e9ef;
+      --text-bright: #ffffff;
+      --text-dim: #9aa4b2;
+      --text-muted: #6c7684;
+      --border: #2a3140;
+      --border-bright: #58a6ff;
+      --accent: #58a6ff;
+      --accent-text: #0b0d11;
+      --danger: #ff6b6b;
+      --warn: #facc15;
+      --glow: 0 0 10px rgba(88, 166, 255, 0.22);
+      --text-glow: none;
+      --radius: 3px;
+      --font-display: 'IBM Plex Mono', monospace;
+      --font-mono: 'IBM Plex Mono', monospace;
+      --bevel-out: none;
+      --bevel-in: none;
+    }
+
+    [data-theme="white"] {
+      --bg-outer: #e5e7eb;
+      --bg-panel: #ffffff;
+      --bg-elevated: #f3f4f6;
+      --bg-input: #ffffff;
+      --bg-msg-me: #dbeafe;
+      --bg-msg-peer: #f3f4f6;
+      --bg-hover: #e5e7eb;
+      --text-main: #111827;
+      --text-bright: #000000;
+      --text-dim: #4b5563;
+      --text-muted: #6b7280;
+      --border: #cbd5e1;
+      --border-bright: #2563eb;
+      --accent: #2563eb;
+      --accent-text: #ffffff;
+      --danger: #dc2626;
+      --warn: #d97706;
+      --glow: 0 0 0 2px rgba(37, 99, 235, 0.14);
+      --text-glow: none;
+      --radius: 3px;
+      --font-display: 'IBM Plex Mono', monospace;
+      --font-mono: 'IBM Plex Mono', monospace;
+      --bevel-out: none;
+      --bevel-in: none;
+    }
+
+    [data-theme="pink"] {
+      --bg-outer: #fff0f5;
+      --bg-panel: #ffe8f1;
+      --bg-elevated: #ffe0ec;
+      --bg-input: #fff7fa;
+      --bg-msg-me: #ffcee2;
+      --bg-msg-peer: #ffffff;
+      --bg-hover: #ffd1e6;
+      --text-main: #4a1530;
+      --text-bright: #2d0a1c;
+      --text-dim: #8a3a61;
+      --text-muted: #a65c7e;
+      --border: #f48fb1;
+      --border-bright: #ff4fa3;
+      --accent: #ff4fa3;
+      --accent-text: #ffffff;
+      --danger: #d81b60;
+      --warn: #f59e0b;
+      --glow: 0 0 10px rgba(255, 79, 163, 0.25);
+      --text-glow: none;
+      --radius: 4px;
+      --font-display: 'IBM Plex Mono', monospace;
+      --font-mono: 'IBM Plex Mono', monospace;
+      --bevel-out: none;
+      --bevel-in: none;
+    }
+
+    [data-theme="purple"] {
+      --bg-outer: #160f24;
+      --bg-panel: #1b122d;
+      --bg-elevated: #211736;
+      --bg-input: #110b1d;
+      --bg-msg-me: #322052;
+      --bg-msg-peer: #24193b;
+      --bg-hover: #2d1e4a;
+      --text-main: #f1eaff;
+      --text-bright: #ffffff;
+      --text-dim: #b8a3de;
+      --text-muted: #846eb0;
+      --border: #4c3378;
+      --border-bright: #b47cff;
+      --accent: #b47cff;
+      --accent-text: #160f24;
+      --danger: #ff5c8a;
+      --warn: #ffd166;
+      --glow: 0 0 10px rgba(180, 124, 255, 0.28);
+      --text-glow: 0 0 6px rgba(180, 124, 255, 0.25);
+      --radius: 3px;
+      --font-display: 'VT323', monospace;
+      --font-mono: 'IBM Plex Mono', monospace;
+      --bevel-out: none;
+      --bevel-in: none;
+    }
+
     /* ============================================================
        BASE STYLES & CRT SCANLINES
        ============================================================ */
@@ -251,6 +359,12 @@
       display: none !important;
     }
 
+    [data-theme="dark"] .scanlines-overlay,
+    [data-theme="white"] .scanlines-overlay,
+    [data-theme="pink"] .scanlines-overlay {
+      opacity: 0.18;
+    }
+
     .scanlines-off .scanlines-overlay {
       display: none !important;
     }
@@ -349,11 +463,15 @@
     </div>
 
     <div class="flex items-center gap-1.5 sm:gap-2 flex-wrap justify-end">
-      <!-- Theme Switcher -->
-      <select id="select-theme" class="retro-input px-2 py-1 text-xs cursor-pointer" title="Switch Theme" aria-label="Switch Theme">
-        <option value="crt-green">CRT GREEN</option>
-        <option value="amber-bbs">AMBER BBS</option>
-        <option value="win95">WIN95 CLASSIC</option>
+      <!-- Global Default Theme Switcher -->
+      <select id="select-theme" class="retro-input px-2 py-1 text-xs cursor-pointer" title="Default Theme (used when participant has no custom theme)" aria-label="Default Theme">
+        <option value="crt-green">DEF: CRT GREEN</option>
+        <option value="amber-bbs">DEF: AMBER BBS</option>
+        <option value="win95">DEF: WIN95 CLASSIC</option>
+        <option value="dark">DEF: DARK</option>
+        <option value="white">DEF: WHITE</option>
+        <option value="pink">DEF: PINK</option>
+        <option value="purple">DEF: PURPLE</option>
       </select>
 
       <!-- CRT Scanlines Toggle -->
@@ -475,6 +593,16 @@
         </div>
 
         <div class="flex items-center gap-1.5 flex-wrap">
+          <select id="select-peer-theme" class="retro-input px-2 py-1 text-xs cursor-pointer" title="Theme for this participant" aria-label="Participant Theme">
+            <option value="">THEME: DEFAULT</option>
+            <option value="crt-green">CRT GREEN</option>
+            <option value="amber-bbs">AMBER BBS</option>
+            <option value="win95">WIN95 CLASSIC</option>
+            <option value="dark">DARK</option>
+            <option value="white">WHITE</option>
+            <option value="pink">PINK</option>
+            <option value="purple">PURPLE</option>
+          </select>
           <button id="btn-reconnect-peer" class="retro-btn px-2 py-1 text-xs hidden" title="Reconnect to this peer">
             ↻ RECONNECT
           </button>
@@ -589,10 +717,21 @@
         ID: 'retro_chat_id',
         NICK: 'retro_chat_nick',
         THEME: 'retro_chat_theme',
+        PARTICIPANT_THEMES: 'retro_chat_participant_themes',
         SCANLINES: 'retro_chat_scanlines',
         SOUND: 'retro_chat_sound',
         CONTACTS: 'retro_chat_contacts',
         MESSAGES_PREFIX: 'retro_chat_msgs_'
+      };
+
+      const THEME_SWATCHES = {
+        'crt-green': '#4af626',
+        'amber-bbs': '#ffb000',
+        'win95': '#008080',
+        'dark': '#58a6ff',
+        'white': '#2563eb',
+        'pink': '#ff4fa3',
+        'purple': '#b47cff'
       };
 
       const PEER_PREFIX = 'retrochat-v1-';
@@ -619,6 +758,7 @@
         myCode: '',
         myNick: 'ANON',
         theme: 'crt-green',
+        participantThemes: {}, // { code: themeKey }
         scanlines: true,
         sound: true,
         activeCode: LOOPBACK_CODE,
@@ -640,6 +780,7 @@
       const el = {
         scanlines: document.getElementById('scanlines'),
         selectTheme: document.getElementById('select-theme'),
+        selectPeerTheme: document.getElementById('select-peer-theme'),
         btnScanlines: document.getElementById('btn-scanlines'),
         btnSound: document.getElementById('btn-sound'),
         btnVercelInfo: document.getElementById('btn-vercel-info'),
@@ -842,6 +983,8 @@
 
           state.myNick = (localStorage.getItem(STORAGE_KEYS.NICK) || 'ANON').toUpperCase().slice(0, 18);
           state.theme = localStorage.getItem(STORAGE_KEYS.THEME) || 'crt-green';
+          const rawPeerThemes = localStorage.getItem(STORAGE_KEYS.PARTICIPANT_THEMES);
+          state.participantThemes = rawPeerThemes ? JSON.parse(rawPeerThemes) : {};
           state.scanlines = localStorage.getItem(STORAGE_KEYS.SCANLINES) !== 'false';
           state.sound = localStorage.getItem(STORAGE_KEYS.SOUND) !== 'false';
 
@@ -904,16 +1047,28 @@
       function saveMessages(code) {
         try {
           const list = state.messages[code] || [];
-          // Keep last 500 messages per thread to stay well within localStorage quota
-          const trimmed = list.length > 500 ? list.slice(-500) : list;
-          state.messages[code] = trimmed;
-          localStorage.setItem(STORAGE_KEYS.MESSAGES_PREFIX + code, JSON.stringify(trimmed));
+          localStorage.setItem(STORAGE_KEYS.MESSAGES_PREFIX + code, JSON.stringify(list.slice(-300)));
         } catch (_) {}
       }
 
+      function saveParticipantThemes() {
+        try {
+          localStorage.setItem(STORAGE_KEYS.PARTICIPANT_THEMES, JSON.stringify(state.participantThemes));
+        } catch (_) {}
+      }
+
+      function getEffectiveTheme(code = state.activeCode) {
+        const custom = state.participantThemes[code];
+        return custom && THEME_SWATCHES[custom] ? custom : state.theme;
+      }
+
       function applyPreferencesUI() {
-        document.documentElement.setAttribute('data-theme', state.theme);
+        const activeTheme = getEffectiveTheme(state.activeCode);
+        document.documentElement.setAttribute('data-theme', activeTheme);
         el.selectTheme.value = state.theme;
+        if (el.selectPeerTheme) {
+          el.selectPeerTheme.value = state.participantThemes[state.activeCode] || '';
+        }
 
         document.body.classList.toggle('scanlines-off', !state.scanlines);
         el.btnScanlines.textContent = state.scanlines ? 'CRT: ON' : 'CRT: OFF';
@@ -1316,6 +1471,7 @@
           state.contacts[code].unread = 0;
           saveContacts();
         }
+        applyPreferencesUI();
         renderContacts();
         updateChatHeader();
         renderMessages();
@@ -1346,12 +1502,17 @@
             ? `<span class="px-1.5 py-0.5 text-[10px] font-bold" style="background: var(--accent); color: var(--accent-text);">${c.unread}</span>`
             : '';
 
+          const customTheme = state.participantThemes[code];
+          const themeDot = customTheme && THEME_SWATCHES[customTheme]
+            ? `<span title="Theme: ${escapeHTML(customTheme)}" style="display:inline-block;width:7px;height:7px;border-radius:9999px;background:${THEME_SWATCHES[customTheme]};border:1px solid rgba(0,0,0,0.35);flex-shrink:0;"></span>`
+            : '';
+
           return `
             <button type="button" data-code="${escapeHTML(code)}" class="contact-item w-full text-left p-2 flex items-start gap-2 rounded-[2px] ${isActive ? 'active' : ''}">
               <span class="status-dot ${dotClass} mt-1.5"></span>
               <div class="flex-1 min-w-0">
                 <div class="flex items-center justify-between gap-1">
-                  <span class="text-xs font-bold truncate">${escapeHTML(c.handle || code)}</span>
+                  <span class="text-xs font-bold truncate flex items-center gap-1.5">${escapeHTML(c.handle || code)}${themeDot}</span>
                   <span class="text-[10px] opacity-65 shrink-0">${code === LOOPBACK_CODE ? 'SYS' : escapeHTML(code)}</span>
                 </div>
                 <div class="flex items-center justify-between gap-1 mt-0.5">
@@ -1406,44 +1567,50 @@
         }
 
         el.sessionMeta.textContent = `NODE: ${state.myCode}`;
+        if (el.selectPeerTheme) {
+          el.selectPeerTheme.value = state.participantThemes[code] || '';
+        }
       }
 
       function renderMessages() {
-        const list = state.messages[state.activeCode] || [];
+        const code = state.activeCode;
+        const list = state.messages[code] || [];
+
         if (list.length === 0) {
           el.messagesContainer.innerHTML = `
             <div class="h-full flex flex-col items-center justify-center text-center opacity-60 p-6">
-              <div class="font-display text-3xl mb-1">[ NO TRANSMISSION LOGS ]</div>
-              <div class="text-xs">Send a message below to begin the session.</div>
+              <div class="font-display text-3xl mb-1">[ EMPTY CHANNEL ]</div>
+              <div class="text-xs">No messages recorded with ${escapeHTML(code)} yet.</div>
             </div>
           `;
           return;
         }
 
-        const html = list.map((msg) => {
-          if (msg.sender === 'SYSTEM') {
+        const html = list.map((m) => {
+          if (m.sender === 'SYSTEM') {
             return `
-              <div class="msg-item text-center text-[11px] opacity-75 py-1">
-                <span class="px-2 py-0.5 border" style="border-color: var(--border); background: var(--bg-input);">
-                  *** ${escapeHTML(msg.text)} *** [${formatTime(msg.ts)}]
+              <div class="msg-item text-center my-1.5">
+                <span class="inline-block text-[11px] px-2 py-0.5 border opacity-75" style="border-color: var(--border); background: var(--bg-input);">
+                  *** ${escapeHTML(m.text)} (${formatTime(m.ts)}) ***
                 </span>
               </div>
             `;
           }
 
-          const isMe = msg.sender === state.myCode;
-          const statusMark = isMe
-            ? (msg.status === 'delivered' ? '[✓✓]' : msg.status === 'sent' ? '[✓]' : msg.status === 'queued' ? '[OFFLINE]' : '[..]')
+          const isMe = m.sender === state.myCode;
+          const nick = isMe ? state.myNick : (m.senderNick || m.sender);
+          const statusLabel = isMe
+            ? (m.status === 'delivered' ? '[ACK]' : m.status === 'sent' ? '[SENT]' : m.status === 'queued' ? '[LOCAL]' : '[...]')
             : '';
 
           return `
             <div class="msg-item flex ${isMe ? 'justify-end' : 'justify-start'}">
-              <div class="max-w-[88%] sm:max-w-[75%] border px-3 py-2" style="border-color: ${isMe ? 'var(--border-bright)' : 'var(--border)'}; background: ${isMe ? 'var(--bg-msg-me)' : 'var(--bg-msg-peer)'}; border-radius: var(--radius);">
-                <div class="flex items-center justify-between gap-3 text-[10px] mb-1 opacity-80">
-                  <span class="font-bold tracking-wider">${isMe ? `&gt; ${escapeHTML(state.myNick)}` : `&lt; ${escapeHTML(msg.senderNick || msg.sender)}`}</span>
-                  <span>${formatTime(msg.ts)} ${statusMark}</span>
+              <div class="max-w-[88%] sm:max-w-[75%] border p-2.5" style="border-color: ${isMe ? 'var(--border-bright)' : 'var(--border)'}; background: ${isMe ? 'var(--bg-msg-me)' : 'var(--bg-msg-peer)'}; border-radius: var(--radius);">
+                <div class="flex items-center justify-between gap-3 text-[10px] mb-1 opacity-75">
+                  <span class="font-bold">${isMe ? '>' : '<'} ${escapeHTML(nick)}</span>
+                  <span>${formatTime(m.ts)} ${statusLabel}</span>
                 </div>
-                <div class="text-xs sm:text-sm whitespace-pre-wrap break-words leading-relaxed">${escapeHTML(msg.text)}</div>
+                <div class="text-xs sm:text-sm whitespace-pre-wrap break-words leading-relaxed">${escapeHTML(m.text)}</div>
               </div>
             </div>
           `;
@@ -1457,10 +1624,20 @@
         const code = state.activeCode;
         if (state.remoteTyping[code]) {
           const name = state.contacts[code]?.handle || code;
-          el.typingText.innerHTML = `<span class="blink-cursor">${escapeHTML(name)} is typing</span>`;
+          el.typingText.innerHTML = `<span class="blink-cursor">${escapeHTML(name)} is typing...</span>`;
         } else {
           el.typingText.textContent = '';
         }
+      }
+
+      function openMobileSidebar() {
+        el.sidebar.classList.remove('-translate-x-[110%]');
+        el.sidebarBackdrop.classList.remove('hidden');
+      }
+
+      function closeMobileSidebar() {
+        el.sidebar.classList.add('-translate-x-[110%]');
+        el.sidebarBackdrop.classList.add('hidden');
       }
 
       // ============================================================
@@ -1498,27 +1675,30 @@
       }
 
       // ============================================================
-      // MOBILE SIDEBAR HELPERS
-      // ============================================================
-      function openMobileSidebar() {
-        el.sidebar.classList.remove('-translate-x-[110%]');
-        el.sidebarBackdrop.classList.remove('hidden');
-      }
-
-      function closeMobileSidebar() {
-        el.sidebar.classList.add('-translate-x-[110%]');
-        el.sidebarBackdrop.classList.add('hidden');
-      }
-
-      // ============================================================
       // EVENT LISTENERS
       // ============================================================
       function bindEvents() {
-        // Theme
+        // Global Default Theme
         el.selectTheme.addEventListener('change', (e) => {
           state.theme = e.target.value;
           localStorage.setItem(STORAGE_KEYS.THEME, state.theme);
           applyPreferencesUI();
+        });
+
+        // Participant-wise Theme
+        el.selectPeerTheme.addEventListener('change', (e) => {
+          const val = e.target.value;
+          const code = state.activeCode;
+          if (!val) {
+            delete state.participantThemes[code];
+            showToast(`Theme reset to default for ${code}`);
+          } else {
+            state.participantThemes[code] = val;
+            showToast(`Theme set to ${val.toUpperCase()} for ${code}`);
+          }
+          saveParticipantThemes();
+          applyPreferencesUI();
+          renderContacts();
         });
 
         // CRT Scanlines
