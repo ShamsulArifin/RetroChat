@@ -446,11 +446,14 @@ button, input, textarea, select { font: inherit; }
 .ascii-picker {
   display: flex;
   flex-wrap: wrap;
+  align-content: flex-start;
   gap: 0.375rem;
   padding: 0.375rem 0.5rem;
   border-top: 1px solid var(--border);
   background: var(--bg-elevated);
   flex-shrink: 0;
+  max-height: 7.5rem;
+  overflow-y: auto;
 }
 .composer {
   display: flex;

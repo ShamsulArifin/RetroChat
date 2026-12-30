@@ -31,11 +31,35 @@ export const THEME_SWATCHES: Record<ThemeKey, string> = Object.fromEntries(
 ) as Record<ThemeKey, string>;
 
 export const ASCII_EMOTICONS = [
-  '¯\\_(ツ)_/¯', '(^_^)', '>:(', '<3', '[OK]', '[ACK]', 'o_O',
-  '(╯°□°）╯︵ ┻━┻', '(•_•)', '>>--►',
+  // Classic ASCII & terminal tags
+  ':)', ':(', ';)', ':P', ':D', 'XD', 'B)', 'o_O', 'O_O', '@_@',
+  '(^_^)', '(>_<)', '(-_-)', '(T_T)', '(¬_¬)', '(⊙_⊙)', '(•_•)', '(≧▽≦)',
+  '¯\\_(ツ)_/¯', '(╯°□°）╯︵ ┻━┻', '┬─┬ノ( º _ ºノ)', '( ͡° ͜ʖ ͡°)', '(づ｡◕‿‿◕｡)づ',
+  'ヽ(´▽｀)/', '>:(', '<3', '<(*)', '(*_*)', '>>--►', 'o/', '\\o/', '¿?!¡',
+  '[OK]', '[ACK]', '[HI]', '[BYE]', '[AFK]', '[BRB]', '[LOL]', '[OMG]', '[SOS]',
+  '***', '///', '===',
+  // Unicode emojis
+  '👍', '👎', '👏', '🙏', '🤝', '❤️', '💙', '🔥', '✨', '🎉',
+  '💾', '📡', '💻', '🖥️', '⚡', '🚀', '🕹️', '👾', '☕', '🍕',
+  '✅', '❌', '⚠️', '🔒', '🔑', '📷', '😀', '😂', '😍', '🤔', '😎', '😭', '😱', '🥳', '💀',
 ];
 
-export const DEFAULT_ICE_TEXT = 'stun:stun.l.google.com:19302';
+export const DEFAULT_ICE_TEXT = [
+  'stun:stun.l.google.com:19302',
+  'stun:stun1.l.google.com:19302',
+  'stun:stun.cloudflare.com:3478',
+].join('\n');
+
+// Free public TURN relay (Metered Open Relay) for restrictive NAT / firewalls.
+// WebRTC DataChannel traffic remains DTLS-encrypted end-to-end through the relay.
+export const PUBLIC_TURN_ICE_TEXT = [
+  DEFAULT_ICE_TEXT,
+  'turn:openrelay.metered.ca:80',
+  'turn:openrelay.metered.ca:443',
+  'turns:openrelay.metered.ca:443?transport=tcp',
+].join('\n');
+export const PUBLIC_TURN_USER = 'openrelayproject';
+export const PUBLIC_TURN_CRED = 'openrelayproject';
 export const MAX_CONTACTS = 40;
 export const MAX_HISTORY_PER_THREAD = 300;
 export const MAX_IMAGES_PER_THREAD = 8;

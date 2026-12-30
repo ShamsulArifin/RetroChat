@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
-import { DEFAULT_ICE_TEXT } from '../lib/constants';
+import {
+  DEFAULT_ICE_TEXT, PUBLIC_TURN_CRED, PUBLIC_TURN_ICE_TEXT, PUBLIC_TURN_USER,
+} from '../lib/constants';
 import type { ServerConfig } from '../lib/types';
 import { Modal } from './Modal';
 
@@ -65,17 +67,48 @@ export function ServerModal({ open, config, onClose, onSave, onReset }: ServerMo
             <input className="retro-input field-input" type="password" value={form.turnCred} onChange={e => set('turnCred', e.target.value)} />
           </label>
         </div>
-        <p className="text-small dim" style={{ marginTop: 8 }}>Saving restarts your node connection. Saved chat history is kept.</p>
+        <p className="text-small dim" style={{ marginTop: 8 }}>
+          Direct P2P fails behind symmetric NAT or UDP-blocking firewalls — add a TURN relay to fix it.
+          Chat data stays DTLS-encrypted end-to-end through the relay; only connection metadata is exposed.
+          Saving restarts your node connection while keeping chat history.
+        </p>
       </div>
-      <div className="modal-actions">
-        <button type="button" className="retro-btn btn-xs" style={{ padding: '0.375rem 0.75rem' }} onClick={onReset}>DEFAULTS</button>
-        <button type="button" className="retro-btn retro-btn-primary btn-xs" style={{ padding: '0.375rem 0.75rem' }} onClick={() => onSave({
-          ...form,
-          host: form.host.trim(),
-          path: form.path.trim() || '/',
-          iceText: form.iceText.trim() || DEFAULT_ICE_TEXT,
-          turnUser: form.turnUser.trim(),
-        })}>SAVE &amp; RESTART</button>
+      <div className="modal-actions" style={{ justifyContent: 'space-between', flexWrap: 'wrap' }}>
+        <div className="row gap-xs" style={{ flexWrap: 'wrap' }}>
+          <button
+            type="button"
+            className="retro-btn retro-btn-primary btn-xs"
+            style={{ padding: '0.375rem 0.75rem' }}
+            onClick={() => setForm(prev => ({
+              ...prev,
+              host: '',
+              iceText: PUBLIC_TURN_ICE_TEXT,
+              turnUser: PUBLIC_TURN_USER,
+              turnCred: PUBLIC_TURN_CRED,
+            }))}
+            title="Free public TURN relay (Metered Open Relay) — apply on both peers"
+          >
+            ⚡ PUBLIC TURN PRESET
+          </button>
+          <button
+            type="button"
+            className="retro-btn btn-xs"
+            style={{ padding: '0.375rem 0.75rem' }}
+            onClick={() => setForm(prev => ({ ...prev, iceText: DEFAULT_ICE_TEXT, turnUser: '', turnCred: '' }))}
+          >
+            PEERJS DEFAULT
+          </button>
+        </div>
+        <div className="row gap-xs">
+          <button type="button" className="retro-btn btn-xs" style={{ padding: '0.375rem 0.75rem' }} onClick={onReset}>DEFAULTS</button>
+          <button type="button" className="retro-btn retro-btn-primary btn-xs" style={{ padding: '0.375rem 0.75rem' }} onClick={() => onSave({
+            ...form,
+            host: form.host.trim(),
+            path: form.path.trim() || '/',
+            iceText: form.iceText.trim() || DEFAULT_ICE_TEXT,
+            turnUser: form.turnUser.trim(),
+          })}>SAVE &amp; RESTART</button>
+        </div>
       </div>
     </Modal>
   );

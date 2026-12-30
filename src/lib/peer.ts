@@ -1,9 +1,10 @@
 import Peer, { type DataConnection } from 'peerjs';
 import {
-  CHUNK_SIZE, CONNECTION_TIMEOUT, HANDSHAKE_TIMEOUT, LOOPBACK_CODE, MAX_AUTO_RETRIES,
-  PEER_PREFIX, TYPING_TIMEOUT,
+  CHUNK_SIZE, CONNECTION_TIMEOUT, HANDSHAKE_TIMEOUT,
+  LOOPBACK_CODE, MAX_AUTO_RETRIES, PEER_PREFIX, TYPING_TIMEOUT,
 } from './constants';
 import { randomNonce, verifyDigest } from './crypto';
+import { buildIceServers, useDefaultPeerConfig } from './ice';
 import { imageChunks, reassembleImage, validateChunkCount } from './image';
 import { makeId, sanitizePeerCode } from './text';
 import type {
@@ -42,6 +43,7 @@ export class RetroPeerManager {
   private rejectedHandshake = new Map<string, boolean>();
   private handshakeTimers = new Map<string, ReturnType<typeof setTimeout>>();
   private connectionTimers = new Map<string, ReturnType<typeof setTimeout>>();
+  private iceRestarted = new Set<string>();
   private typingTimers = new Map<string, ReturnType<typeof setTimeout>>();
   private incomingImages = new Map<string, IncomingImage>();
   private autoRetry = new Map<string, { attempts: number; timer?: ReturnType<typeof setTimeout> }>();
@@ -74,12 +76,19 @@ export class RetroPeerManager {
     }
 
     const cfg = this.ctx.getServerConfig();
-    const options: Record<string, unknown> = {
-      debug: 0,
-      config: { iceServers: this.buildIceServers(cfg.iceText, cfg.turnUser, cfg.turnCred) },
-    };
-    if (cfg.host.trim()) {
-      options.host = cfg.host.trim();
+    const host = cfg.host.trim();
+    // On default settings, omit `config` entirely so PeerJS uses its built-in
+    // DEFAULT_CONFIG (Google STUN + eu/us PeerJS TURN relays + unified-plan).
+    // Overriding iceServers with STUN-only breaks NAT traversal.
+    const options: Record<string, unknown> = { debug: 0 };
+    if (!useDefaultPeerConfig(cfg)) {
+      options.config = {
+        sdpSemantics: 'unified-plan',
+        iceServers: buildIceServers(cfg.iceText, cfg.turnUser, cfg.turnCred),
+      };
+    }
+    if (host) {
+      options.host = host;
       options.port = Number(cfg.port) || 443;
       options.path = cfg.path.trim() || '/';
       options.secure = cfg.secure !== false;
@@ -155,6 +164,7 @@ export class RetroPeerManager {
     this.handshakeTimers.clear();
     this.connectionTimers.forEach(clearTimeout);
     this.connectionTimers.clear();
+    this.iceRestarted.clear();
     this.typingTimers.forEach(clearTimeout);
     this.typingTimers.clear();
     this.autoRetry.forEach(r => clearTimeout(r.timer));
@@ -183,14 +193,6 @@ export class RetroPeerManager {
   closeAllConnections(): void {
     this.connections.forEach(conn => { try { conn.close(); } catch { /* ignore */ } });
     this.autoBlocked.clear();
-  }
-
-  private buildIceServers(iceText: string, turnUser: string, turnCred: string): RTCIceServer[] {
-    const urls = iceText.split(/[\n,]+/).map(s => s.trim()).filter(Boolean);
-    if (!urls.length) urls.push('stun:stun.l.google.com:19302');
-    const servers: RTCIceServer[] = [{ urls: urls.length === 1 ? urls[0] : urls }];
-    if (turnUser) servers.push({ urls, username: turnUser, credential: turnCred });
-    return servers;
   }
 
   private extractCode(peerId: string): string {
@@ -346,14 +348,35 @@ export class RetroPeerManager {
     this.setConnStatus(code, 'connecting');
     this.rejectedHandshake.set(code, false);
     this.clearHandshakeState(code);
+    const pc = conn.peerConnection;
+    pc?.addEventListener('iceconnectionstatechange', () => {
+      if (pc.iceConnectionState !== 'failed' || this.handshakeDone.get(code) || this.iceRestarted.has(code)) return;
+      this.iceRestarted.add(code);
+      try { (pc as RTCPeerConnection & { restartIce?: () => void }).restartIce?.(); } catch { /* ignore */ }
+    });
+
     clearTimeout(this.connectionTimers.get(code));
-    this.connectionTimers.set(code, setTimeout(() => {
+    this.connectionTimers.set(code, setTimeout(async () => {
       this.connectionTimers.delete(code);
       if (this.connStatus.get(code) === 'connected' || this.handshakeDone.get(code)) return;
+
+      let detail = '';
+      try {
+        const stats = await conn.peerConnection?.getStats?.();
+        const types = new Set<string>();
+        stats?.forEach(r => {
+          if (r.type === 'local-candidate' || r.type === 'remote-candidate') {
+            const t = (r as RTCStats & { candidateType?: string }).candidateType;
+            if (t) types.add(t);
+          }
+        });
+        if (types.size) detail = ` (candidates: ${[...types].join(', ')})`;
+      } catch { /* stats optional */ }
+
       this.setConnStatus(code, 'error');
       this.emit({
         type: 'feedback',
-        text: `Connection to ${code} timed out — check STUN/TURN or firewall. Queued messages will retry.`,
+        text: `ICE failed${detail} — peer unreachable. Try ⚙ SERVER → PUBLIC TURN PRESET → SAVE & RESTART on both peers, or check firewall. Queued messages will retry.`,
         isError: true,
       });
       try { conn.close(); } catch { /* ignore */ }
@@ -363,6 +386,7 @@ export class RetroPeerManager {
     }, CONNECTION_TIMEOUT));
 
     conn.on('open', () => {
+      this.iceRestarted.delete(code);
       clearTimeout(this.connectionTimers.get(code));
       this.connectionTimers.delete(code);
       if (this.rejectedHandshake.get(code)) return;
@@ -412,6 +436,7 @@ export class RetroPeerManager {
     });
 
     conn.on('close', () => {
+      this.iceRestarted.delete(code);
       clearTimeout(this.connectionTimers.get(code));
       this.connectionTimers.delete(code);
       if (this.rejectedHandshake.get(code)) {
