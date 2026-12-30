@@ -597,6 +597,11 @@ button, input, textarea, select { font: inherit; }
 @media (max-width: 639px) {
   .desktop-only { display: none !important; }
 }
+@media (max-width: 767px) {
+  /* iOS Safari auto-zooms the page when focusing inputs smaller than 16px */
+  input, textarea, select { font-size: 16px !important; }
+  .retro-btn, .contact-item { touch-action: manipulation; }
+}
 @media (max-width: 380px) {
   .top-bar-controls { max-width: 64%; }
 }

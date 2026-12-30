@@ -93,6 +93,7 @@ export type PeerEvent =
   | { type: 'feedback'; text: string; isError?: boolean }
   | { type: 'conn-status'; code: string; status: ConnStatus; verified: boolean }
   | { type: 'handshake-done'; code: string; verified: boolean; isOutgoing: boolean; handle: string }
+  | { type: 'peer-handle'; code: string; handle: string }
   | { type: 'handshake-rejected'; code: string; reason: string }
   | { type: 'message'; code: string; message: ChatMessage }
   | { type: 'ack'; code: string; id: string }

@@ -69,6 +69,6 @@ export const CHUNK_SIZE = 10000;
 export const MAX_IMAGE_CHUNKS = 80;
 export const MAX_AUTO_RETRIES = 6;
 export const HANDSHAKE_TIMEOUT = 8000;
-export const CONNECTION_TIMEOUT = 15000;
+export const CONNECTION_TIMEOUT = 45000;
 export const TYPING_TIMEOUT = 3000;
 export const TYPING_THROTTLE = 1500;

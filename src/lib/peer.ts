@@ -43,7 +43,6 @@ export class RetroPeerManager {
   private rejectedHandshake = new Map<string, boolean>();
   private handshakeTimers = new Map<string, ReturnType<typeof setTimeout>>();
   private connectionTimers = new Map<string, ReturnType<typeof setTimeout>>();
-  private iceRestarted = new Set<string>();
   private typingTimers = new Map<string, ReturnType<typeof setTimeout>>();
   private incomingImages = new Map<string, IncomingImage>();
   private autoRetry = new Map<string, { attempts: number; timer?: ReturnType<typeof setTimeout> }>();
@@ -164,7 +163,6 @@ export class RetroPeerManager {
     this.handshakeTimers.clear();
     this.connectionTimers.forEach(clearTimeout);
     this.connectionTimers.clear();
-    this.iceRestarted.clear();
     this.typingTimers.forEach(clearTimeout);
     this.typingTimers.clear();
     this.autoRetry.forEach(r => clearTimeout(r.timer));
@@ -214,8 +212,17 @@ export class RetroPeerManager {
     this.autoRetry.delete(code);
   }
 
+  /**
+   * Deterministic tie-breaker: only the peer with the lower node code initiates
+   * automatic reconnects. When both saved peers auto-dial at once, WebRTC offer
+   * glare breaks the DataChannel handshake.
+   */
+  private shouldInitiate(code: string): boolean {
+    return this.ctx.getMyCode() < code;
+  }
+
   private scheduleAutoRetry(code: string, delay: number): void {
-    if (code === LOOPBACK_CODE || this.autoBlocked.has(code)) return;
+    if (code === LOOPBACK_CODE || this.autoBlocked.has(code) || !this.shouldInitiate(code)) return;
     const rec = this.autoRetry.get(code) ?? { attempts: 0 };
     if (rec.attempts >= MAX_AUTO_RETRIES) return;
     clearTimeout(rec.timer);
@@ -229,7 +236,7 @@ export class RetroPeerManager {
 
   private autoDialSavedContacts(): void {
     this.ctx.getContactCodes()
-      .filter(c => c !== LOOPBACK_CODE && !this.autoBlocked.has(c) &&
+      .filter(c => c !== LOOPBACK_CODE && this.shouldInitiate(c) && !this.autoBlocked.has(c) &&
         !this.connections.get(c)?.open && this.connStatus.get(c) !== 'connecting')
       .forEach((code, i) => this.scheduleAutoRetry(code, 700 + i * 350));
   }
@@ -249,7 +256,7 @@ export class RetroPeerManager {
     if (!isAuto) {
       this.autoBlocked.delete(code);
       this.resetAutoRetry(code);
-    } else if (this.autoBlocked.has(code)) {
+    } else if (this.autoBlocked.has(code) || !this.shouldInitiate(code)) {
       return;
     }
     if (!this.peer || this.peer.destroyed) {
@@ -348,13 +355,6 @@ export class RetroPeerManager {
     this.setConnStatus(code, 'connecting');
     this.rejectedHandshake.set(code, false);
     this.clearHandshakeState(code);
-    const pc = conn.peerConnection;
-    pc?.addEventListener('iceconnectionstatechange', () => {
-      if (pc.iceConnectionState !== 'failed' || this.handshakeDone.get(code) || this.iceRestarted.has(code)) return;
-      this.iceRestarted.add(code);
-      try { (pc as RTCPeerConnection & { restartIce?: () => void }).restartIce?.(); } catch { /* ignore */ }
-    });
-
     clearTimeout(this.connectionTimers.get(code));
     this.connectionTimers.set(code, setTimeout(async () => {
       this.connectionTimers.delete(code);
@@ -386,24 +386,32 @@ export class RetroPeerManager {
     }, CONNECTION_TIMEOUT));
 
     conn.on('open', () => {
-      this.iceRestarted.delete(code);
       clearTimeout(this.connectionTimers.get(code));
       this.connectionTimers.delete(code);
       if (this.rejectedHandshake.get(code)) return;
+      const myKey = this.ctx.getChannelKey();
       this.myNonces.set(code, randomNonce());
-      this.handshakeDone.set(code, false);
       this.verified.set(code, false);
-      this.handshakeTimers.set(code, setTimeout(() => {
-        if (!this.handshakeDone.get(code)) this.rejectHandshake(code, 'Verification timed out — check shared keys.');
-      }, HANDSHAKE_TIMEOUT));
 
       this.send(code, {
         type: 'hello',
         code: this.ctx.getMyCode(),
         handle: this.ctx.getMyNick(),
         nonce: this.myNonces.get(code)!,
-        keyRequired: !!this.ctx.getChannelKey(),
+        keyRequired: !!myKey,
       });
+
+      if (!myKey) {
+        // Match the original single-file app: connect immediately on DataChannel open
+        this.finishHandshake(code, false, isOutgoing);
+      } else {
+        this.handshakeDone.set(code, false);
+        this.handshakeTimers.set(code, setTimeout(() => {
+          if (!this.handshakeDone.get(code)) {
+            this.rejectHandshake(code, 'Verification timed out — both peers must set the same KEY.');
+          }
+        }, HANDSHAKE_TIMEOUT));
+      }
     });
 
     conn.on('data', (raw: unknown) => {
@@ -412,10 +420,18 @@ export class RetroPeerManager {
       if (packet.code && packet.code !== code) return;
 
       if (packet.type === 'hello') {
-        this.peerNonces.set(code, packet.nonce);
+        this.peerNonces.set(code, String(packet.nonce || ''));
         this.peerKeyRequired.set(code, !!packet.keyRequired);
-        if (packet.handle) this.peerHandles.set(code, packet.handle);
-        void this.completeHandshake(code);
+        if (packet.handle) {
+          this.peerHandles.set(code, packet.handle);
+          this.emit({ type: 'peer-handle', code, handle: packet.handle });
+        }
+        const myKey = this.ctx.getChannelKey();
+        if (myKey && (!packet.keyRequired || !packet.nonce)) {
+          this.rejectHandshake(code, 'Peer has no shared KEY — verification failed.');
+          return;
+        }
+        if (myKey || packet.keyRequired) void this.completeHandshake(code);
         return;
       }
       if (packet.type === 'verify') {
@@ -436,7 +452,6 @@ export class RetroPeerManager {
     });
 
     conn.on('close', () => {
-      this.iceRestarted.delete(code);
       clearTimeout(this.connectionTimers.get(code));
       this.connectionTimers.delete(code);
       if (this.rejectedHandshake.get(code)) {

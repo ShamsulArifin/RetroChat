@@ -166,6 +166,9 @@ export default function App() {
         setConnStatus(prev => ({ ...prev, [event.code]: event.status }));
         setVerified(prev => ({ ...prev, [event.code]: event.verified }));
         break;
+      case 'peer-handle':
+        ensureContact(event.code, event.handle);
+        break;
       case 'handshake-done': {
         ensureContact(event.code, event.handle);
         appendSystemMessage(event.code, event.verified
@@ -224,7 +227,10 @@ export default function App() {
     const manager = new RetroPeerManager(peerContextRef.current, handlePeerEvent);
     managerRef.current = manager;
     manager.start();
-    const unbind = bindViewportSync();
+    const unbind = bindViewportSync(() => {
+      const log = document.querySelector<HTMLElement>('.messages');
+      if (log) log.scrollTop = log.scrollHeight;
+    });
     return () => {
       unbind();
       manager.destroy();

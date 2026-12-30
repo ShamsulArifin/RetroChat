@@ -78,7 +78,7 @@ export function Sidebar({
 
         <div className="row gap-xs" style={{ marginBottom: '0.5rem' }}>
           <div
-            className="retro-input flex-1 text-center font-display text-glow bold select-all"
+            className="retro-input flex-1 text-center font-display text-glow bold"
             style={{ padding: '0.25rem 0', fontSize: '1.875rem', letterSpacing: '0.22em' }}
             title="Your 6-character node code"
           >
