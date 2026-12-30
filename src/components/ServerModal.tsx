@@ -1,0 +1,82 @@
+import { useEffect, useState } from 'react';
+import { DEFAULT_ICE_TEXT } from '../lib/constants';
+import type { ServerConfig } from '../lib/types';
+import { Modal } from './Modal';
+
+interface ServerModalProps {
+  open: boolean;
+  config: ServerConfig;
+  onClose: () => void;
+  onSave: (config: ServerConfig) => void;
+  onReset: () => void;
+}
+
+export function ServerModal({ open, config, onClose, onSave, onReset }: ServerModalProps) {
+  const [form, setForm] = useState<ServerConfig>(config);
+
+  useEffect(() => { if (open) setForm(config); }, [open, config]);
+
+  const set = <K extends keyof ServerConfig>(key: K, value: ServerConfig[K]) =>
+    setForm(prev => ({ ...prev, [key]: value }));
+
+  return (
+    <Modal open={open} onClose={onClose} title="⚙ SIGNALING &amp; ICE CONFIG">
+      <div className="text-xs" style={{ lineHeight: 1.6 }}>
+        <p>Leave <strong>HOST</strong> blank to use the PeerJS public cloud broker, or point to your own self-hosted <code>PeerServer</code> to avoid third-party signaling. ICE/STUN/TURN servers apply to every WebRTC connection.</p>
+
+        <div className="field-grid">
+          <label>
+            <span className="field-label">PEERSERVER HOST</span>
+            <input className="retro-input field-input" placeholder="blank = PeerJS cloud" value={form.host} onChange={e => set('host', e.target.value)} />
+          </label>
+          <label>
+            <span className="field-label">PORT</span>
+            <input className="retro-input field-input" type="number" min={1} max={65535} placeholder="443" value={form.port} onChange={e => set('port', Number(e.target.value) || 443)} />
+          </label>
+          <label>
+            <span className="field-label">PATH</span>
+            <input className="retro-input field-input" placeholder="/" value={form.path} onChange={e => set('path', e.target.value)} />
+          </label>
+          <label className="row gap-xs" style={{ paddingTop: 18 }}>
+            <input type="checkbox" checked={form.secure} onChange={e => set('secure', e.target.checked)} />
+            <span>SECURE (WSS/HTTPS)</span>
+          </label>
+        </div>
+
+        <label style={{ display: 'block', marginTop: 8 }}>
+          <span className="field-label">ICE SERVER URLs (comma or newline separated)</span>
+          <textarea
+            className="retro-input field-input"
+            rows={2}
+            style={{ resize: 'none' }}
+            placeholder={DEFAULT_ICE_TEXT}
+            value={form.iceText}
+            onChange={e => set('iceText', e.target.value)}
+          />
+        </label>
+
+        <div className="field-grid" style={{ marginTop: 8 }}>
+          <label>
+            <span className="field-label">TURN USERNAME (optional)</span>
+            <input className="retro-input field-input" value={form.turnUser} onChange={e => set('turnUser', e.target.value)} />
+          </label>
+          <label>
+            <span className="field-label">TURN CREDENTIAL (optional)</span>
+            <input className="retro-input field-input" type="password" value={form.turnCred} onChange={e => set('turnCred', e.target.value)} />
+          </label>
+        </div>
+        <p className="text-small dim" style={{ marginTop: 8 }}>Saving restarts your node connection. Saved chat history is kept.</p>
+      </div>
+      <div className="modal-actions">
+        <button type="button" className="retro-btn btn-xs" style={{ padding: '0.375rem 0.75rem' }} onClick={onReset}>DEFAULTS</button>
+        <button type="button" className="retro-btn retro-btn-primary btn-xs" style={{ padding: '0.375rem 0.75rem' }} onClick={() => onSave({
+          ...form,
+          host: form.host.trim(),
+          path: form.path.trim() || '/',
+          iceText: form.iceText.trim() || DEFAULT_ICE_TEXT,
+          turnUser: form.turnUser.trim(),
+        })}>SAVE &amp; RESTART</button>
+      </div>
+    </Modal>
+  );
+}
