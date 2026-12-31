@@ -102,6 +102,21 @@ export type PeerEvent =
   | { type: 'conn-closed'; code: string; wasConnected: boolean }
   | { type: 'queued-sent'; code: string; count: number };
 
+export interface DiagnosticInfo {
+  code: string;
+  status: ConnStatus;
+  verified: boolean;
+  connOpen: boolean;
+  signalingState: string;
+  iceConnectionState: string;
+  iceGatheringState: string;
+  localCandidates: string[];
+  remoteCandidates: string[];
+  selectedPair: string;
+  iceServers: string[];
+  userAgent: string;
+}
+
 export interface PeerContext {
   getMyCode(): string;
   getMyNick(): string;

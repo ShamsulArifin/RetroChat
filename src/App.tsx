@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { ChatHeader } from './components/ChatHeader';
 import { Composer } from './components/Composer';
 import { ConfirmModal } from './components/ConfirmModal';
+import { DiagnosticsModal } from './components/DiagnosticsModal';
 import { Header } from './components/Header';
 import { ImageLightbox } from './components/ImageLightbox';
 import { MessageList } from './components/MessageList';
@@ -60,6 +61,7 @@ export default function App() {
   const [lightbox, setLightbox] = useState<ImageMessage | null>(null);
   const [showVercel, setShowVercel] = useState(false);
   const [showServer, setShowServer] = useState(false);
+  const [showDiag, setShowDiag] = useState(false);
   const [confirm, setConfirm] = useState<ConfirmState | null>(null);
 
   const managerRef = useRef<RetroPeerManager | null>(null);
@@ -267,13 +269,14 @@ export default function App() {
       if (e.key !== 'Escape') return;
       if (confirm) setConfirm(null);
       else if (lightbox) setLightbox(null);
+      else if (showDiag) setShowDiag(false);
       else if (showServer) setShowServer(false);
       else if (showVercel) setShowVercel(false);
       else setSidebarOpen(false);
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [confirm, lightbox, showServer, showVercel]);
+  }, [confirm, lightbox, showDiag, showServer, showVercel]);
 
   const switchThread = (code: string) => {
     stateRef.current.activeCode = code;
@@ -588,6 +591,7 @@ export default function App() {
             onReconnect={() => managerRef.current?.connect(activeCode, false)}
             onExport={handleExportLogs}
             onClear={handleClearChat}
+            onDiagnostics={() => setShowDiag(true)}
           />
 
           <MessageList
@@ -625,6 +629,13 @@ export default function App() {
         onClose={() => setShowServer(false)}
         onSave={handleServerSave}
         onReset={handleServerReset}
+      />
+      <DiagnosticsModal
+        open={showDiag}
+        code={activeCode}
+        getInfo={code => managerRef.current?.getDiagnostics(code) ?? Promise.resolve(null)}
+        onClose={() => setShowDiag(false)}
+        onToast={showToast}
       />
       <VercelModal open={showVercel} onClose={() => setShowVercel(false)} />
       <ConfirmModal

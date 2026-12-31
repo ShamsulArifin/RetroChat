@@ -8,7 +8,8 @@ import { buildIceServers, useDefaultPeerConfig } from './ice';
 import { imageChunks, reassembleImage, validateChunkCount } from './image';
 import { makeId, sanitizePeerCode } from './text';
 import type {
-  ChatMessage, ConnStatus, ImageMessage, MyStatus, Packet, PeerContext, PeerEvent, TextMessage, ThreadMessage,
+  ChatMessage, ConnStatus, DiagnosticInfo, ImageMessage, MyStatus, Packet,
+  PeerContext, PeerEvent, TextMessage, ThreadMessage,
 } from './types';
 
 interface IncomingImage {
@@ -60,6 +61,44 @@ export class RetroPeerManager {
 
   getVerified(code: string): boolean {
     return this.verified.get(code) ?? false;
+  }
+
+  async getDiagnostics(code: string): Promise<DiagnosticInfo | null> {
+    const conn = this.connections.get(code);
+    const pc = conn?.peerConnection;
+    const local = new Set<string>();
+    const remote = new Set<string>();
+    let selectedPair = '';
+    try {
+      const stats = await pc?.getStats?.();
+      stats?.forEach(r => {
+        const rec = r as RTCStats & { candidateType?: string; protocol?: string; nominated?: boolean; state?: string };
+        if (r.type === 'local-candidate' && rec.candidateType) local.add(`${rec.candidateType}/${rec.protocol || '?'}`);
+        if (r.type === 'remote-candidate' && rec.candidateType) remote.add(`${rec.candidateType}/${rec.protocol || '?'}`);
+        if (r.type === 'candidate-pair' && rec.state === 'succeeded' && rec.nominated) selectedPair = r.id;
+      });
+    } catch { /* stats optional */ }
+
+    const cfg = this.ctx.getServerConfig();
+    const iceServers = useDefaultPeerConfig(cfg)
+      ? ['stun:stun.l.google.com:19302', 'turn:eu-0.turn.peerjs.com:3478', 'turn:us-0.turn.peerjs.com:3478']
+      : buildIceServers(cfg.iceText, cfg.turnUser, cfg.turnCred)
+          .flatMap(s => Array.isArray(s.urls) ? s.urls : [s.urls]);
+
+    return {
+      code,
+      status: this.connStatus.get(code) ?? 'offline',
+      verified: this.verified.get(code) ?? false,
+      connOpen: !!conn?.open,
+      signalingState: pc?.signalingState ?? 'no connection',
+      iceConnectionState: pc?.iceConnectionState ?? 'no connection',
+      iceGatheringState: pc?.iceGatheringState ?? 'no connection',
+      localCandidates: [...local],
+      remoteCandidates: [...remote],
+      selectedPair,
+      iceServers,
+      userAgent: navigator.userAgent,
+    };
   }
 
   start(): void {
@@ -360,9 +399,12 @@ export class RetroPeerManager {
       this.connectionTimers.delete(code);
       if (this.connStatus.get(code) === 'connected' || this.handshakeDone.get(code)) return;
 
-      let detail = '';
+      const pc = conn.peerConnection;
+      let detail = pc
+        ? ` (signaling: ${pc.signalingState}, ice: ${pc.iceConnectionState}, gathering: ${pc.iceGatheringState})`
+        : '';
       try {
-        const stats = await conn.peerConnection?.getStats?.();
+        const stats = await pc?.getStats?.();
         const types = new Set<string>();
         stats?.forEach(r => {
           if (r.type === 'local-candidate' || r.type === 'remote-candidate') {
@@ -370,13 +412,13 @@ export class RetroPeerManager {
             if (t) types.add(t);
           }
         });
-        if (types.size) detail = ` (candidates: ${[...types].join(', ')})`;
+        if (types.size) detail += ` (candidates: ${[...types].join(', ')})`;
       } catch { /* stats optional */ }
 
       this.setConnStatus(code, 'error');
       this.emit({
         type: 'feedback',
-        text: `ICE failed${detail} — peer unreachable. Try ⚙ SERVER → PUBLIC TURN PRESET → SAVE & RESTART on both peers, or check firewall. Queued messages will retry.`,
+        text: `Link failed${detail}. Run ℹ DIAG on both peers or try ⚙ SERVER → PUBLIC TURN PRESET → SAVE & RESTART. Queued messages will retry.`,
         isError: true,
       });
       try { conn.close(); } catch { /* ignore */ }

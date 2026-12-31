@@ -12,6 +12,7 @@ interface ChatHeaderProps {
   onReconnect: () => void;
   onExport: () => void;
   onClear: () => void;
+  onDiagnostics: () => void;
 }
 
 const DOT: Record<ConnStatus, string> = {
@@ -23,7 +24,7 @@ const DOT: Record<ConnStatus, string> = {
 
 export function ChatHeader({
   code, contact, status, verified, myCode, participantTheme,
-  onParticipantThemeChange, onReconnect, onExport, onClear,
+  onParticipantThemeChange, onReconnect, onExport, onClear, onDiagnostics,
 }: ChatHeaderProps) {
   const isLoopback = code === LOOPBACK_CODE;
   const effectiveStatus: ConnStatus = isLoopback ? 'connected' : status;
@@ -73,6 +74,7 @@ export function ChatHeader({
           <button type="button" className="retro-btn btn-xs" onClick={onReconnect} title="Reconnect to this peer">↻ RECONNECT</button>
         )}
         <button type="button" className="retro-btn btn-xs" onClick={onExport} title="Download chat log as .TXT">↓ EXPORT .TXT</button>
+        <button type="button" className="retro-btn btn-xs" onClick={onDiagnostics} title="WebRTC connection diagnostics">ℹ DIAG</button>
         <button type="button" className="retro-btn retro-btn-danger btn-xs" onClick={onClear} title="Clear active thread">✕ CLEAR</button>
         <span className="text-tiny dim desktop-only" style={{ marginLeft: 4 }}>NODE: {myCode}</span>
       </div>
