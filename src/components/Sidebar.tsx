@@ -24,6 +24,7 @@ interface SidebarProps {
   onResetIdentity: () => void;
   onOpenServer: () => void;
   onOpenVercel: () => void;
+  onClose: () => void;
 }
 
 const STATUS_DOT: Record<MyStatus, string> = {
@@ -37,7 +38,7 @@ export function Sidebar({
   open, myCode, myNick, channelKey, myStatus, myStatusLabel, connStatus,
   verified, contacts, activeCode, participantThemes, feedback,
   onCopyCode, onRegenCode, onSaveNick, onSaveKey, onConnect, onSelectThread,
-  onResetIdentity, onOpenServer, onOpenVercel,
+  onResetIdentity, onOpenServer, onOpenVercel, onClose,
 }: SidebarProps) {
   const [nick, setNick] = useState(myNick);
   const [key, setKey] = useState(channelKey);
@@ -67,13 +68,16 @@ export function Sidebar({
       <section className="sidebar-section">
         <div className="row justify-between" style={{ marginBottom: '0.5rem' }}>
           <span className="section-title">:: MY NODE ::</span>
-          <span
-            className="row gap-xs text-small bold"
-            style={{ padding: '2px 6px', border: '1px solid var(--border)', background: 'var(--bg-input)' }}
-          >
-            <span className={`status-dot ${STATUS_DOT[myStatus]}`} />
-            {myStatusLabel}
-          </span>
+          <div className="row gap-xs">
+            <span
+              className="row gap-xs text-small bold"
+              style={{ padding: '2px 6px', border: '1px solid var(--border)', background: 'var(--bg-input)' }}
+            >
+              <span className={`status-dot ${STATUS_DOT[myStatus]}`} />
+              {myStatusLabel}
+            </span>
+            <button type="button" className="retro-btn btn-xs small-only" onClick={onClose} title="Close menu" aria-label="Close menu">✕</button>
+          </div>
         </div>
 
         <div className="row gap-xs" style={{ marginBottom: '0.5rem' }}>

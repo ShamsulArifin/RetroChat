@@ -82,10 +82,10 @@ export class RetroPeerManager {
     } catch { /* stats optional */ }
 
     const cfg = this.ctx.getServerConfig();
-    const iceServers = useDefaultPeerConfig(cfg)
-      ? ['stun:stun.l.google.com:19302', 'turn:eu-0.turn.peerjs.com:3478', 'turn:us-0.turn.peerjs.com:3478']
-      : buildIceServers(cfg.iceText, cfg.turnUser, cfg.turnCred)
-          .flatMap(s => Array.isArray(s.urls) ? s.urls : [s.urls]);
+    const iceServers = (useDefaultPeerConfig(cfg)
+      ? DEFAULT_ICE_SERVERS
+      : buildIceServers(cfg.iceText, cfg.turnUser, cfg.turnCred))
+      .flatMap(s => Array.isArray(s.urls) ? s.urls : [s.urls]);
 
     return {
       code,
@@ -146,7 +146,10 @@ export class RetroPeerManager {
           ? DEFAULT_ICE_SERVERS
           : buildIceServers(cfg.iceText, cfg.turnUser, cfg.turnCred);
         this.peer = new MqttPeer(peerId, {
-          iceConfig: { iceServers },
+          iceConfig: {
+            iceServers,
+            ...(cfg.forceRelay ? { iceTransportPolicy: 'relay' as RTCIceTransportPolicy } : {}),
+          },
           mqttUrl: cfg.mqttUrl.trim() || undefined,
         });
       }
@@ -422,10 +425,13 @@ export class RetroPeerManager {
       this.signalingTimers.delete(code);
       // If the broker never sent OPEN/OFFER, no RTCPeerConnection is created.
       if (conn.peerConnection || this.handshakeDone.get(code)) return;
+      void this.getDiagnostics(code).then(info => {
+        if (info) this.emit({ type: 'failure-diagnostics', info });
+      });
       this.setConnStatus(code, 'error');
       this.emit({
         type: 'feedback',
-        text: `Signaling timed out for ${code} — PeerJS broker did not start WebRTC. Retrying; try ⚙ SERVER → PUBLIC TURN PRESET or a custom PeerServer if it persists.`,
+        text: `Signaling timed out for ${code} — broker did not complete handshake. Run ℹ DIAG on both peers and share the copied output.`,
         isError: true,
       });
       try { conn.close(); } catch { /* ignore */ }
@@ -455,10 +461,13 @@ export class RetroPeerManager {
         if (types.size) detail += ` (candidates: ${[...types].join(', ')})`;
       } catch { /* stats optional */ }
 
+      void this.getDiagnostics(code).then(info => {
+        if (info) this.emit({ type: 'failure-diagnostics', info });
+      });
       this.setConnStatus(code, 'error');
       this.emit({
         type: 'feedback',
-        text: `Link failed${detail}. Run ℹ DIAG on both peers or try ⚙ SERVER → PUBLIC TURN PRESET → SAVE & RESTART. Queued messages will retry.`,
+        text: `Link failed${detail}. Run ℹ DIAG on both peers and share the copied output. Queued messages will retry.`,
         isError: true,
       });
       try { conn.close(); } catch { /* ignore */ }

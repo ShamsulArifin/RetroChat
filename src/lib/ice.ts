@@ -11,6 +11,16 @@ export const PEERJS_DEFAULT_TURN: RTCIceServer = {
 export const DEFAULT_ICE_SERVERS: RTCIceServer[] = [
   { urls: 'stun:stun.l.google.com:19302' },
   PEERJS_DEFAULT_TURN,
+  // TCP/TLS TURN relay on port 443 works on networks that block UDP 3478
+  {
+    urls: [
+      'turn:openrelay.metered.ca:80',
+      'turn:openrelay.metered.ca:443',
+      'turns:openrelay.metered.ca:443?transport=tcp',
+    ],
+    username: 'openrelayproject',
+    credential: 'openrelayproject',
+  },
 ];
 
 /**

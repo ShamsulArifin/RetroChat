@@ -33,6 +33,11 @@ export function bindViewportSync(onKeyboardResize?: () => void): () => void {
   window.visualViewport?.addEventListener('resize', onResize);
   window.visualViewport?.addEventListener('scroll', onResize);
 
+  // iOS Safari ignores user-scalable=no; WebKit gesture events let us block pinch-zoom
+  const blockPinch = (e: Event) => e.preventDefault();
+  document.addEventListener('gesturestart', blockPinch, { passive: false });
+  document.addEventListener('gesturechange', blockPinch, { passive: false });
+
   return () => {
     window.removeEventListener('resize', onResize);
     window.removeEventListener('orientationchange', onOrientation);
@@ -40,5 +45,7 @@ export function bindViewportSync(onKeyboardResize?: () => void): () => void {
     window.removeEventListener('focusout', onResize);
     window.visualViewport?.removeEventListener('resize', onResize);
     window.visualViewport?.removeEventListener('scroll', onResize);
+    document.removeEventListener('gesturestart', blockPinch);
+    document.removeEventListener('gesturechange', blockPinch);
   };
 }

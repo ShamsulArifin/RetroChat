@@ -58,6 +58,7 @@ export type ConnStatus = 'connecting' | 'connected' | 'offline' | 'error';
 export interface ServerConfig {
   transport: 'mqtt' | 'peerjs';
   mqttUrl: string;
+  forceRelay: boolean;
   host: string;
   port: number;
   path: string;
@@ -116,6 +117,7 @@ export type PeerEvent =
   | { type: 'handshake-done'; code: string; verified: boolean; isOutgoing: boolean; handle: string }
   | { type: 'peer-handle'; code: string; handle: string }
   | { type: 'dial'; code: string; isOutgoing: boolean }
+  | { type: 'failure-diagnostics'; info: DiagnosticInfo }
   | { type: 'handshake-rejected'; code: string; reason: string }
   | { type: 'message'; code: string; message: ChatMessage }
   | { type: 'ack'; code: string; id: string }

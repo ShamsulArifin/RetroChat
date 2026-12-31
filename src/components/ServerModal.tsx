@@ -70,6 +70,11 @@ export function ServerModal({ open, config, onClose, onSave, onReset }: ServerMo
           </label>
         </div>}
 
+        <label className="row gap-xs" style={{ marginTop: 8 }}>
+          <input type="checkbox" checked={form.forceRelay} onChange={e => set('forceRelay', e.target.checked)} />
+          <span>FORCE TURN RELAY (skip direct P2P — use when ICE stays "checking")</span>
+        </label>
+
         <label style={{ display: 'block', marginTop: 8 }}>
           <span className="field-label">ICE SERVER URLs (comma or newline separated)</span>
           <textarea

@@ -22,7 +22,7 @@ import {
 } from './lib/storage';
 import { copyText, downloadDataUrl, formatBytes, formatDateTime, makeId, safeFileName, sanitizeHandle } from './lib/text';
 import type {
-  ConnStatus, Contact, ImageMessage, MyStatus, PeerContext, PeerEvent,
+  ConnStatus, Contact, DiagnosticInfo, ImageMessage, MyStatus, PeerContext, PeerEvent,
   ServerConfig, TextMessage, ThemeKey, ThreadMessage,
 } from './lib/types';
 import { bindViewportSync } from './lib/viewport';
@@ -62,6 +62,7 @@ export default function App() {
   const [showVercel, setShowVercel] = useState(false);
   const [showServer, setShowServer] = useState(false);
   const [showDiag, setShowDiag] = useState(false);
+  const [lastFailureDiag, setLastFailureDiag] = useState<DiagnosticInfo | null>(null);
   const [confirm, setConfirm] = useState<ConfirmState | null>(null);
 
   const managerRef = useRef<RetroPeerManager | null>(null);
@@ -170,6 +171,9 @@ export default function App() {
         break;
       case 'dial':
         ensureContact(event.code);
+        break;
+      case 'failure-diagnostics':
+        setLastFailureDiag(event.info);
         break;
       case 'peer-handle':
         ensureContact(event.code, event.handle);
@@ -569,6 +573,7 @@ export default function App() {
           onResetIdentity={handleResetIdentity}
           onOpenServer={() => setShowServer(true)}
           onOpenVercel={() => setShowVercel(true)}
+          onClose={() => setSidebarOpen(false)}
         />
         {sidebarOpen && (
           <div className="mobile-backdrop" onClick={() => setSidebarOpen(false)} role="presentation" />
@@ -636,7 +641,7 @@ export default function App() {
       <DiagnosticsModal
         open={showDiag}
         code={activeCode}
-        getInfo={code => managerRef.current?.getDiagnostics(code) ?? Promise.resolve(null)}
+        getInfo={code => managerRef.current?.getDiagnostics(code).then(info => info ?? lastFailureDiag) ?? Promise.resolve(lastFailureDiag)}
         onClose={() => setShowDiag(false)}
         onToast={showToast}
       />
