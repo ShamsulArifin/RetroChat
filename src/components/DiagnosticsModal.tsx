@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { APP_VERSION } from '../lib/constants';
 import { copyText } from '../lib/text';
 import type { DiagnosticInfo } from '../lib/types';
 import { Modal } from './Modal';
@@ -23,7 +24,7 @@ export function DiagnosticsModal({ open, code, getInfo, onClose, onToast }: Diag
   useEffect(() => { if (open) refresh(); }, [open, code]);
 
   const text = info ? [
-    `RETRO.CHAT DIAGNOSTICS (${code})`,
+    `RETRO.CHAT DIAGNOSTICS v${APP_VERSION} (${code})`,
     `My node: ${localStorage.getItem('retro_chat_id') || '?'}`,
     `Status: ${info.status} | Open: ${info.connOpen} | Verified: ${info.verified}`,
     `Signaling: ${info.signalingState}`,

@@ -1,5 +1,5 @@
 import { DEFAULT_ICE_TEXT } from './constants';
-import { getStaticTurnServers, usesDeadOpenRelay } from './turn';
+import { EXTRA_TURN_SERVERS, getStaticTurnServers, usesDeadOpenRelay } from './turn';
 import type { ServerConfig } from './types';
 
 /** PeerJS 1.5.5 built-in TURN relays (dead as of 2026; kept for legacy config only). */
@@ -48,7 +48,7 @@ export async function resolveIceServers(cfg: ServerConfig): Promise<RTCIceServer
     const stun = urls.length
       ? [{ urls: urls.length === 1 ? urls[0] : urls }]
       : DEFAULT_ICE_SERVERS;
-    return [...stun, ...(await getStaticTurnServers())];
+    return [...stun, ...(await getStaticTurnServers()), ...EXTRA_TURN_SERVERS];
   }
-  return buildIceServers(cfg.iceText, cfg.turnUser, cfg.turnCred);
+  return [...buildIceServers(cfg.iceText, cfg.turnUser, cfg.turnCred), ...EXTRA_TURN_SERVERS];
 }

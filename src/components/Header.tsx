@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { THEMES } from '../lib/constants';
+import { APP_VERSION, THEMES } from '../lib/constants';
 import type { ThemeKey } from '../lib/types';
 
 interface HeaderProps {
@@ -41,7 +41,7 @@ export function Header({
           [=]
         </button>
         <h1 className="font-display text-glow">
-          RETRO.CHAT<span className="sm-inline text-xs font-mono dim ml-2" style={{ marginLeft: '0.5rem', fontWeight: 400 }}>v1.3.2 // P2P</span>
+          RETRO.CHAT<span className="sm-inline text-xs font-mono dim ml-2" style={{ marginLeft: '0.5rem', fontWeight: 400 }}>v{APP_VERSION} // P2P</span>
         </h1>
       </div>
 

@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import {
   DEFAULT_ICE_TEXT, PUBLIC_TURN_CRED, PUBLIC_TURN_ICE_TEXT, PUBLIC_TURN_USER,
 } from '../lib/constants';
+import { resolveIceServers } from '../lib/ice';
+import { testTurnRelay, type RelayTestResult } from '../lib/turn';
 import type { ServerConfig } from '../lib/types';
 import { Modal } from './Modal';
 
@@ -15,6 +17,19 @@ interface ServerModalProps {
 
 export function ServerModal({ open, config, onClose, onSave, onReset }: ServerModalProps) {
   const [form, setForm] = useState<ServerConfig>(config);
+  const [relayResults, setRelayResults] = useState<RelayTestResult[] | null>(null);
+  const [testingRelay, setTestingRelay] = useState(false);
+
+  const runRelayTest = async () => {
+    setTestingRelay(true);
+    setRelayResults(null);
+    const servers = await resolveIceServers(form);
+    const turnServers = servers.filter(s =>
+      String(s.urls).toLowerCase().includes('turn:') || String(s.urls).toLowerCase().includes('turns:'));
+    const results = await Promise.all(turnServers.map(s => testTurnRelay(s)));
+    setRelayResults(results);
+    setTestingRelay(false);
+  };
 
   useEffect(() => { if (open) setForm(config); }, [open, config]);
 
@@ -98,10 +113,26 @@ export function ServerModal({ open, config, onClose, onSave, onReset }: ServerMo
           </label>
         </div>
         <p className="text-small dim" style={{ marginTop: 8 }}>
-          Direct P2P fails behind symmetric NAT or UDP-blocking firewalls — add a TURN relay to fix it.
-          Chat data stays DTLS-encrypted end-to-end through the relay; only connection metadata is exposed.
+          Multiple free TURN relays are tried automatically (Metered static-auth, Homeway, freeturn.net).
+          Chat data stays DTLS-encrypted end-to-end through relays; only connection metadata is exposed.
           Saving restarts your node connection while keeping chat history.
         </p>
+        <div style={{ marginTop: 8 }}>
+          <button
+            type="button"
+            className="retro-btn btn-xs"
+            style={{ padding: '0.375rem 0.75rem' }}
+            disabled={testingRelay}
+            onClick={() => void runRelayTest()}
+          >
+            {testingRelay ? 'TESTING RELAYS...' : '🧪 TEST TURN RELAYS'}
+          </button>
+          {relayResults && (
+            <div className="retro-input code-block" style={{ marginTop: 6, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>
+              {relayResults.map(r => `${r.ok ? '✅' : '❌'} ${r.detail} — ${r.server} (${r.elapsedMs}ms)`).join('\n')}
+            </div>
+          )}
+        </div>
       </div>
       <div className="modal-actions" style={{ justifyContent: 'space-between', flexWrap: 'wrap' }}>
         <div className="row gap-xs" style={{ flexWrap: 'wrap' }}>

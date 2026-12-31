@@ -83,6 +83,70 @@ export async function getStaticTurnServers(): Promise<RTCIceServer[]> {
   return [{ urls: STATIC_TURN_URLS, username, credential }];
 }
 
+/** Additional independent free TURN providers to maximize the chance one is reachable. */
+export const EXTRA_TURN_SERVERS: RTCIceServer[] = [
+  {
+    // Homeway free anonymous TURN (no credentials, TLS on 443)
+    urls: [
+      'turn:webrtc.homeway.io:3478?transport=udp',
+      'turn:webrtc.homeway.io:53?transport=udp',
+      'turn:webrtc.homeway.io:3478?transport=tcp',
+      'turns:webrtc.homeway.io:443?transport=tcp',
+    ],
+  },
+  {
+    urls: [
+      'turn:freeturn.net:80',
+      'turn:freeturn.net:443',
+      'turns:freeturn.net:443?transport=tcp',
+    ],
+    username: 'free',
+    credential: 'free',
+  },
+];
+
+export interface RelayTestResult {
+  server: string;
+  ok: boolean;
+  detail: string;
+  elapsedMs: number;
+}
+
+/** Tests a single TURN server by checking whether a `relay` ICE candidate appears. */
+export function testTurnRelay(server: RTCIceServer, timeoutMs = 8000): Promise<RelayTestResult> {
+  const label = Array.isArray(server.urls) ? server.urls[0] : String(server.urls);
+  const started = Date.now();
+  return new Promise(resolve => {
+    let pc: RTCPeerConnection | null = null;
+    let timer: ReturnType<typeof setTimeout>;
+    const finish = (ok: boolean, detail: string) => {
+      clearTimeout(timer);
+      try { pc?.close(); } catch { /* ignore */ }
+      resolve({ server: label, ok, detail, elapsedMs: Date.now() - started });
+    };
+    try {
+      pc = new RTCPeerConnection({ iceServers: [server], iceTransportPolicy: 'relay' });
+      pc.createDataChannel('turn-test');
+      pc.onicecandidate = e => {
+        if (!e.candidate) {
+          if (pc?.iceGatheringState === 'complete') finish(false, 'gathering finished without relay');
+          return;
+        }
+        if (e.candidate.type === 'relay') {
+          finish(true, `relay/${e.candidate.protocol || '?'}`);
+        }
+      };
+      pc.onicegatheringstatechange = () => {
+        if (pc?.iceGatheringState === 'complete') finish(false, 'gathering finished without relay');
+      };
+      void pc.createOffer().then(o => pc?.setLocalDescription(o)).catch(err => finish(false, String(err?.message || err)));
+      timer = setTimeout(() => finish(false, 'timed out'), timeoutMs);
+    } catch (err) {
+      finish(false, String((err as Error)?.message || err));
+    }
+  });
+}
+
 /** True when stored/custom ICE config still points at the dead 2024 openrelay host. */
 export function usesDeadOpenRelay(iceText: string): boolean {
   return /(?:^|[^a-z0-9.-])openrelay\.metered\.ca(?::|\?|$|[\s,])/i.test(iceText);

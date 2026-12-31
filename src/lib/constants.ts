@@ -1,5 +1,6 @@
 import type { ThemeKey } from './types';
 
+export const APP_VERSION = '1.3.3';
 export const PEER_PREFIX = 'retrochat-v1-';
 export const LOOPBACK_CODE = 'LOOPBK';
 export const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
