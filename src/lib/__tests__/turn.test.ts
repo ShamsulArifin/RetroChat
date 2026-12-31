@@ -22,6 +22,11 @@ describe('TURN relay resolution', () => {
 
   it('includes live TURN for default settings and upgrades old stored presets', async () => {
     const def = await resolveIceServers(defaultServerConfig());
+    const allTurn = def.filter(s => String(s.urls).toLowerCase().includes('turn:') || String(s.urls).toLowerCase().includes('turns:'));
+    for (const s of allTurn) {
+      expect(s.username).toBeTruthy();
+      expect(s.credential).toBeTruthy();
+    }
     expect(def.some(s => String(s.urls).includes('staticauth.openrelay.metered.ca'))).toBe(true);
     expect(def.some(s => String(s.urls).includes('eu-0.turn.peerjs.com'))).toBe(false);
 

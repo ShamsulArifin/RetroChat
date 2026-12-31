@@ -23,6 +23,19 @@ export function useDefaultPeerConfig(cfg: ServerConfig): boolean {
   return !cfg.host.trim() && cfg.iceText.trim() === DEFAULT_ICE_TEXT && !cfg.turnUser.trim();
 }
 
+/** Browsers reject TURN/TURNS entries missing username or credential. */
+export function sanitizeIceServers(servers: RTCIceServer[]): RTCIceServer[] {
+  return servers.map(s => {
+    const isTurn = String(s.urls).toLowerCase().includes('turn:') || String(s.urls).toLowerCase().includes('turns:');
+    if (!isTurn) return { urls: s.urls };
+    return {
+      urls: s.urls,
+      username: s.username || 'anonymous',
+      credential: s.credential || 'anonymous',
+    };
+  });
+}
+
 export function buildIceServers(iceText: string, turnUser: string, turnCred: string): RTCIceServer[] {
   const urls = iceText.split(/[\n,]+/).map(s => s.trim()).filter(Boolean);
   const stun = urls.filter(u => /^stuns?:/i.test(u));
@@ -33,7 +46,7 @@ export function buildIceServers(iceText: string, turnUser: string, turnCred: str
   else servers.push({ urls: 'stun:stun.l.google.com:19302' });
 
   if (turn.length) servers.push({ urls: turn.length === 1 ? turn[0] : turn, username: turnUser, credential: turnCred });
-  return servers;
+  return sanitizeIceServers(servers);
 }
 
 /**
@@ -48,7 +61,7 @@ export async function resolveIceServers(cfg: ServerConfig): Promise<RTCIceServer
     const stun = urls.length
       ? [{ urls: urls.length === 1 ? urls[0] : urls }]
       : DEFAULT_ICE_SERVERS;
-    return [...stun, ...(await getStaticTurnServers()), ...EXTRA_TURN_SERVERS];
+    return sanitizeIceServers([...stun, ...(await getStaticTurnServers()), ...EXTRA_TURN_SERVERS]);
   }
-  return [...buildIceServers(cfg.iceText, cfg.turnUser, cfg.turnCred), ...EXTRA_TURN_SERVERS];
+  return sanitizeIceServers([...buildIceServers(cfg.iceText, cfg.turnUser, cfg.turnCred), ...EXTRA_TURN_SERVERS]);
 }

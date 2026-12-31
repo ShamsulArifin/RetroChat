@@ -86,13 +86,16 @@ export async function getStaticTurnServers(): Promise<RTCIceServer[]> {
 /** Additional independent free TURN providers to maximize the chance one is reachable. */
 export const EXTRA_TURN_SERVERS: RTCIceServer[] = [
   {
-    // Homeway free anonymous TURN (no credentials, TLS on 443)
+    // Homeway free anonymous TURN (TLS on 443); browsers require non-empty
+    // username/credential fields even when the relay ignores them.
     urls: [
       'turn:webrtc.homeway.io:3478?transport=udp',
       'turn:webrtc.homeway.io:53?transport=udp',
       'turn:webrtc.homeway.io:3478?transport=tcp',
       'turns:webrtc.homeway.io:443?transport=tcp',
     ],
+    username: 'anonymous',
+    credential: 'anonymous',
   },
   {
     urls: [

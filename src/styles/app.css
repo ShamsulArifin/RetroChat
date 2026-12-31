@@ -55,6 +55,7 @@ button, input, textarea, select { font: inherit; }
   outline: none;
   transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
+.retro-input { min-width: 0; }
 .retro-input:focus { border-color: var(--border-bright); box-shadow: var(--bevel-in), var(--glow); }
 .retro-input::placeholder { color: var(--text-muted); }
 
@@ -615,6 +616,8 @@ button, input, textarea, select { font: inherit; }
   .sidebar { width: min(17rem, 82vw); overflow: hidden; }
   .sidebar .font-display { font-size: 1.5rem !important; letter-spacing: 0.14em; }
   .sidebar .retro-input.btn-xs { padding-left: 0.375rem; padding-right: 0.375rem; }
+  #input-peer-code { letter-spacing: 0.08em; font-size: 14px !important; }
+  #form-connect .retro-btn { flex-shrink: 0; padding-left: 0.5rem; padding-right: 0.5rem; }
   .sidebar-footer { flex-wrap: wrap; }
   .top-bar-title-group { flex: 0 0 auto; }
   .top-bar-controls { flex: 1 1 auto; max-width: none; }
