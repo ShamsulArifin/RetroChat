@@ -32,6 +32,8 @@ export interface PersistedState {
 
 export function defaultServerConfig(): ServerConfig {
   return {
+    transport: 'mqtt',
+    mqttUrl: 'wss://broker.hivemq.com:8884/mqtt',
     host: '',
     port: 443,
     path: '/',

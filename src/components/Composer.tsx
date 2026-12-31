@@ -108,7 +108,7 @@ export function Composer({ activeCode, onSendText, onSendImage, onTyping }: Comp
             ref={inputRef}
             rows={1}
             maxLength={2000}
-            placeholder="TYPE MESSAGE... (Enter ↵ send / Shift+Enter ↵ newline)"
+            placeholder="TYPE MESSAGE..."
             className="retro-input"
             value={text}
             onChange={onInput}

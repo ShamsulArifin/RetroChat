@@ -168,6 +168,9 @@ export default function App() {
         setConnStatus(prev => ({ ...prev, [event.code]: event.status }));
         setVerified(prev => ({ ...prev, [event.code]: event.verified }));
         break;
+      case 'dial':
+        ensureContact(event.code);
+        break;
       case 'peer-handle':
         ensureContact(event.code, event.handle);
         break;

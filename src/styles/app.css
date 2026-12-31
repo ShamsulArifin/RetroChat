@@ -608,6 +608,15 @@ button, input, textarea, select { font: inherit; }
   /* iOS Safari auto-zooms the page when focusing inputs smaller than 16px */
   input, textarea, select { font-size: 16px !important; }
   .retro-btn, .contact-item { touch-action: manipulation; }
+  .sidebar { width: min(17rem, 78vw); }
+  .top-bar-title-group { flex: 0 0 auto; }
+  .top-bar-controls { flex: 1 1 auto; max-width: none; }
+}
+@media (max-width: 639px) {
+  /* Chat title on its own row, controls scrollable below (messenger-style) */
+  .chat-header { flex-wrap: wrap; gap: 0.375rem; }
+  .chat-header-info { flex: 1 1 100%; order: 1; }
+  .chat-controls { flex: 1 1 100%; order: 2; max-width: 100%; overflow-x: auto; }
 }
 @media (max-width: 380px) {
   .top-bar-controls { max-width: 64%; }

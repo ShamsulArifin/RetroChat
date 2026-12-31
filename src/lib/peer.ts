@@ -1,15 +1,16 @@
-import Peer, { type DataConnection } from 'peerjs';
+import Peer from 'peerjs';
 import {
-  CHUNK_SIZE, CONNECTION_TIMEOUT, HANDSHAKE_TIMEOUT,
-  LOOPBACK_CODE, MAX_AUTO_RETRIES, PEER_PREFIX, TYPING_TIMEOUT,
+  CHUNK_SIZE, CONNECTION_TIMEOUT, HANDSHAKE_TIMEOUT, LOOPBACK_CODE,
+  MAX_AUTO_RETRIES, PEER_PREFIX, SIGNALING_TIMEOUT, TYPING_TIMEOUT,
 } from './constants';
 import { randomNonce, verifyDigest } from './crypto';
-import { buildIceServers, useDefaultPeerConfig } from './ice';
+import { buildIceServers, DEFAULT_ICE_SERVERS, useDefaultPeerConfig } from './ice';
+import { MqttPeer } from './mqttPeer';
 import { imageChunks, reassembleImage, validateChunkCount } from './image';
 import { makeId, sanitizePeerCode } from './text';
 import type {
   ChatMessage, ConnStatus, DiagnosticInfo, ImageMessage, MyStatus, Packet,
-  PeerContext, PeerEvent, TextMessage, ThreadMessage,
+  DataConnectionLike, PeerContext, PeerEvent, PeerLike, TextMessage, ThreadMessage,
 } from './types';
 
 interface IncomingImage {
@@ -31,8 +32,8 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 export class RetroPeerManager {
-  private peer: Peer | null = null;
-  private connections = new Map<string, DataConnection>();
+  private peer: PeerLike | null = null;
+  private connections = new Map<string, DataConnectionLike>();
   private connStatus = new Map<string, ConnStatus>();
   private myNonces = new Map<string, string>();
   private peerNonces = new Map<string, string>();
@@ -44,6 +45,7 @@ export class RetroPeerManager {
   private rejectedHandshake = new Map<string, boolean>();
   private handshakeTimers = new Map<string, ReturnType<typeof setTimeout>>();
   private connectionTimers = new Map<string, ReturnType<typeof setTimeout>>();
+  private signalingTimers = new Map<string, ReturnType<typeof setTimeout>>();
   private typingTimers = new Map<string, ReturnType<typeof setTimeout>>();
   private incomingImages = new Map<string, IncomingImage>();
   private autoRetry = new Map<string, { attempts: number; timer?: ReturnType<typeof setTimeout> }>();
@@ -97,6 +99,9 @@ export class RetroPeerManager {
       remoteCandidates: [...remote],
       selectedPair,
       iceServers,
+      transport: this.ctx.getServerConfig().transport,
+      brokerConnected: Boolean((this.peer as unknown as { client?: { connected?: boolean }; disconnected?: boolean })?.client?.connected)
+        || (this.ctx.getServerConfig().transport === 'peerjs' && !this.peer?.disconnected),
       userAgent: navigator.userAgent,
     };
   }
@@ -115,26 +120,36 @@ export class RetroPeerManager {
 
     const cfg = this.ctx.getServerConfig();
     const host = cfg.host.trim();
-    // On default settings, omit `config` entirely so PeerJS uses its built-in
-    // DEFAULT_CONFIG (Google STUN + eu/us PeerJS TURN relays + unified-plan).
-    // Overriding iceServers with STUN-only breaks NAT traversal.
-    const options: Record<string, unknown> = { debug: 0 };
-    if (!useDefaultPeerConfig(cfg)) {
-      options.config = {
-        sdpSemantics: 'unified-plan',
-        iceServers: buildIceServers(cfg.iceText, cfg.turnUser, cfg.turnCred),
-      };
-    }
-    if (host) {
-      options.host = host;
-      options.port = Number(cfg.port) || 443;
-      options.path = cfg.path.trim() || '/';
-      options.secure = cfg.secure !== false;
-    }
+    const peerId = PEER_PREFIX + this.ctx.getMyCode();
 
     this.setMyStatus('INIT', 'CONNECTING...');
     try {
-      this.peer = new Peer(PEER_PREFIX + this.ctx.getMyCode(), options);
+      if (cfg.transport === 'peerjs') {
+        // Legacy PeerJS cloud broker option. On default settings, omit `config`
+        // entirely so PeerJS uses its built-in DEFAULT_CONFIG (STUN + TURN).
+        const options: Record<string, unknown> = { debug: 0 };
+        if (!useDefaultPeerConfig(cfg)) {
+          options.config = {
+            sdpSemantics: 'unified-plan',
+            iceServers: buildIceServers(cfg.iceText, cfg.turnUser, cfg.turnCred),
+          };
+        }
+        if (host) {
+          options.host = host;
+          options.port = Number(cfg.port) || 443;
+          options.path = cfg.path.trim() || '/';
+          options.secure = cfg.secure !== false;
+        }
+        this.peer = new Peer(peerId, options) as unknown as PeerLike;
+      } else {
+        const iceServers = useDefaultPeerConfig(cfg)
+          ? DEFAULT_ICE_SERVERS
+          : buildIceServers(cfg.iceText, cfg.turnUser, cfg.turnCred);
+        this.peer = new MqttPeer(peerId, {
+          iceConfig: { iceServers },
+          mqttUrl: cfg.mqttUrl.trim() || undefined,
+        });
+      }
     } catch (err) {
       this.setMyStatus('ERROR', 'OFFLINE/ERROR');
       this.emit({ type: 'feedback', text: `WebRTC initialization failed: ${(err as Error).message}`, isError: true });
@@ -158,6 +173,11 @@ export class RetroPeerManager {
 
     this.peer.on('disconnected', () => {
       this.setMyStatus('OFFLINE', 'DISCONNECTED');
+      // Stale DataConnections can't recover after the signaling socket drops
+      this.connections.forEach(conn => { try { conn.close(); } catch { /* ignore */ } });
+      this.connections.clear();
+      this.signalingTimers.forEach(clearTimeout);
+      this.signalingTimers.clear();
       setTimeout(() => {
         if (this.peer && !this.peer.destroyed) {
           try { this.peer.reconnect(); } catch { /* ignore */ }
@@ -202,6 +222,8 @@ export class RetroPeerManager {
     this.handshakeTimers.clear();
     this.connectionTimers.forEach(clearTimeout);
     this.connectionTimers.clear();
+    this.signalingTimers.forEach(clearTimeout);
+    this.signalingTimers.clear();
     this.typingTimers.forEach(clearTimeout);
     this.typingTimers.clear();
     this.autoRetry.forEach(r => clearTimeout(r.timer));
@@ -389,11 +411,29 @@ export class RetroPeerManager {
     this.flushQueued(code);
   }
 
-  private attachConnection(conn: DataConnection, code: string, isOutgoing: boolean): void {
+  private attachConnection(conn: DataConnectionLike, code: string, isOutgoing: boolean): void {
     this.connections.set(code, conn);
     this.setConnStatus(code, 'connecting');
     this.rejectedHandshake.set(code, false);
     this.clearHandshakeState(code);
+    this.emit({ type: 'dial', code, isOutgoing });
+    clearTimeout(this.signalingTimers.get(code));
+    this.signalingTimers.set(code, setTimeout(() => {
+      this.signalingTimers.delete(code);
+      // If the broker never sent OPEN/OFFER, no RTCPeerConnection is created.
+      if (conn.peerConnection || this.handshakeDone.get(code)) return;
+      this.setConnStatus(code, 'error');
+      this.emit({
+        type: 'feedback',
+        text: `Signaling timed out for ${code} — PeerJS broker did not start WebRTC. Retrying; try ⚙ SERVER → PUBLIC TURN PRESET or a custom PeerServer if it persists.`,
+        isError: true,
+      });
+      try { conn.close(); } catch { /* ignore */ }
+      this.connections.delete(code);
+      const attempts = this.autoRetry.get(code)?.attempts ?? 0;
+      this.scheduleAutoRetry(code, Math.min(4000 * Math.pow(2, attempts), 60000));
+    }, SIGNALING_TIMEOUT));
+
     clearTimeout(this.connectionTimers.get(code));
     this.connectionTimers.set(code, setTimeout(async () => {
       this.connectionTimers.delete(code);
@@ -428,6 +468,8 @@ export class RetroPeerManager {
     }, CONNECTION_TIMEOUT));
 
     conn.on('open', () => {
+      clearTimeout(this.signalingTimers.get(code));
+      this.signalingTimers.delete(code);
       clearTimeout(this.connectionTimers.get(code));
       this.connectionTimers.delete(code);
       if (this.rejectedHandshake.get(code)) return;

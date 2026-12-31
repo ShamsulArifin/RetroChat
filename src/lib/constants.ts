@@ -4,20 +4,20 @@ export const PEER_PREFIX = 'retrochat-v1-';
 export const LOOPBACK_CODE = 'LOOPBK';
 export const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
-export const THEMES: { key: ThemeKey; label: string; swatch: string }[] = [
-  { key: 'crt-green', label: 'CRT GREEN', swatch: '#4af626' },
-  { key: 'amber-bbs', label: 'AMBER BBS', swatch: '#ffb000' },
-  { key: 'win95', label: 'WIN95 CLASSIC', swatch: '#008080' },
-  { key: 'win31', label: 'WIN 3.1 TEAL', swatch: '#008080' },
-  { key: 'mac-system7', label: 'MAC SYSTEM 7', swatch: '#111111' },
-  { key: 'mac-platinum', label: 'MAC PLATINUM', swatch: '#3366cc' },
-  { key: 'amiga-workbench', label: 'AMIGA WORKBENCH', swatch: '#ff8000' },
-  { key: 'dos-blue', label: 'DOS BLUE', swatch: '#0000aa' },
-  { key: 'gameboy-lcd', label: 'GAMEBOY LCD', swatch: '#9bbc0f' },
-  { key: 'dark', label: 'DARK', swatch: '#58a6ff' },
-  { key: 'white', label: 'WHITE', swatch: '#2563eb' },
-  { key: 'pink', label: 'PINK', swatch: '#ff4fa3' },
-  { key: 'purple', label: 'PURPLE', swatch: '#b47cff' },
+export const THEMES: { key: ThemeKey; label: string; short: string; swatch: string }[] = [
+  { key: 'crt-green', label: 'CRT GREEN', short: 'CRT', swatch: '#4af626' },
+  { key: 'amber-bbs', label: 'AMBER BBS', short: 'AMBER', swatch: '#ffb000' },
+  { key: 'win95', label: 'WIN95 CLASSIC', short: 'WIN95', swatch: '#008080' },
+  { key: 'win31', label: 'WIN 3.1 TEAL', short: 'WIN3.1', swatch: '#008080' },
+  { key: 'mac-system7', label: 'MAC SYSTEM 7', short: 'SYS7', swatch: '#111111' },
+  { key: 'mac-platinum', label: 'MAC PLATINUM', short: 'PLAT', swatch: '#3366cc' },
+  { key: 'amiga-workbench', label: 'AMIGA WORKBENCH', short: 'AMIGA', swatch: '#ff8000' },
+  { key: 'dos-blue', label: 'DOS BLUE', short: 'DOS', swatch: '#0000aa' },
+  { key: 'gameboy-lcd', label: 'GAMEBOY LCD', short: 'GB', swatch: '#9bbc0f' },
+  { key: 'dark', label: 'DARK', short: 'DARK', swatch: '#58a6ff' },
+  { key: 'white', label: 'WHITE', short: 'WHITE', swatch: '#2563eb' },
+  { key: 'pink', label: 'PINK', short: 'PINK', swatch: '#ff4fa3' },
+  { key: 'purple', label: 'PURPLE', short: 'PURP', swatch: '#b47cff' },
 ];
 
 /** Themes with 3D beveled desktop-style controls (no CRT scanlines). */
@@ -69,6 +69,7 @@ export const CHUNK_SIZE = 10000;
 export const MAX_IMAGE_CHUNKS = 80;
 export const MAX_AUTO_RETRIES = 6;
 export const HANDSHAKE_TIMEOUT = 8000;
+export const SIGNALING_TIMEOUT = 12000;
 export const CONNECTION_TIMEOUT = 45000;
 export const TYPING_TIMEOUT = 3000;
 export const TYPING_THROTTLE = 1500;

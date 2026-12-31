@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { THEMES } from '../lib/constants';
 import type { ThemeKey } from '../lib/types';
 
@@ -17,6 +18,16 @@ export function Header({
   theme, scanlines, sound, onThemeChange, onToggleScanlines, onToggleSound,
   onOpenServer, onOpenVercel, onToggleSidebar,
 }: HeaderProps) {
+  const [compact, setCompact] = useState(() =>
+    typeof window !== 'undefined' && window.matchMedia('(max-width: 639px)').matches);
+
+  useEffect(() => {
+    const mq = window.matchMedia('(max-width: 639px)');
+    const onChange = () => setCompact(mq.matches);
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, []);
+
   return (
     <header className="retro-panel win95-titlebar top-bar">
       <div className="top-bar-title-group">
@@ -30,7 +41,7 @@ export function Header({
           [=]
         </button>
         <h1 className="font-display text-glow">
-          RETRO.CHAT<span className="sm-inline text-xs font-mono dim ml-2" style={{ marginLeft: '0.5rem', fontWeight: 400 }}>v1.2.1 // P2P</span>
+          RETRO.CHAT<span className="sm-inline text-xs font-mono dim ml-2" style={{ marginLeft: '0.5rem', fontWeight: 400 }}>v1.3.0 // P2P</span>
         </h1>
       </div>
 
@@ -42,13 +53,13 @@ export function Header({
           title="Default Theme"
           aria-label="Default Theme"
         >
-          {THEMES.map(t => <option key={t.key} value={t.key}>DEF: {t.label}</option>)}
+          {THEMES.map(t => <option key={t.key} value={t.key}>{compact ? t.short : `DEF: ${t.label}`}</option>)}
         </select>
         <button type="button" className="retro-btn btn-xs" onClick={onToggleScanlines} title="Toggle CRT Scanlines">
-          CRT: {scanlines ? 'ON' : 'OFF'}
+          {compact ? 'CRT' : `CRT: ${scanlines ? 'ON' : 'OFF'}`}
         </button>
         <button type="button" className="retro-btn btn-xs" onClick={onToggleSound} title="Toggle Sound Effects">
-          SFX: {sound ? 'ON' : 'OFF'}
+          {compact ? 'SFX' : `SFX: ${sound ? 'ON' : 'OFF'}`}
         </button>
         <button type="button" className="retro-btn btn-xs small-only" onClick={onOpenServer} title="Signaling / ICE Settings">⚙</button>
         <button type="button" className="retro-btn btn-xs desktop-only" onClick={onOpenServer} title="Signaling / ICE Settings">⚙ SERVER</button>

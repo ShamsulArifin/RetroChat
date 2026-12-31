@@ -24,9 +24,34 @@ export function ServerModal({ open, config, onClose, onSave, onReset }: ServerMo
   return (
     <Modal open={open} onClose={onClose} title="⚙ SIGNALING &amp; ICE CONFIG">
       <div className="text-xs" style={{ lineHeight: 1.6 }}>
-        <p>Leave <strong>HOST</strong> blank to use the PeerJS public cloud broker, or point to your own self-hosted <code>PeerServer</code> to avoid third-party signaling. ICE/STUN/TURN servers apply to every WebRTC connection.</p>
+        <p><strong>MQTT relay</strong> (recommended) uses a public WebSocket MQTT broker only to exchange WebRTC offers — more reliable than the PeerJS cloud broker. <strong>PeerJS cloud</strong> is kept for compatibility with older clients. Chat messages stay DTLS-encrypted peer-to-peer in both modes.</p>
 
         <div className="field-grid">
+          <label>
+            <span className="field-label">SIGNALING TRANSPORT</span>
+            <select
+              className="retro-input field-input cursor-pointer"
+              value={form.transport}
+              onChange={e => set('transport', e.target.value as 'mqtt' | 'peerjs')}
+            >
+              <option value="mqtt">MQTT RELAY (RECOMMENDED)</option>
+              <option value="peerjs">PEERJS CLOUD / CUSTOM</option>
+            </select>
+          </label>
+          {form.transport === 'mqtt' && (
+            <label>
+              <span className="field-label">MQTT BROKER URL (WSS)</span>
+              <input
+                className="retro-input field-input"
+                placeholder="wss://broker.hivemq.com:8884/mqtt"
+                value={form.mqttUrl}
+                onChange={e => set('mqttUrl', e.target.value)}
+              />
+            </label>
+          )}
+        </div>
+
+        {form.transport === 'peerjs' && <div className="field-grid" style={{ marginTop: 8 }}>
           <label>
             <span className="field-label">PEERSERVER HOST</span>
             <input className="retro-input field-input" placeholder="blank = PeerJS cloud" value={form.host} onChange={e => set('host', e.target.value)} />
@@ -43,7 +68,7 @@ export function ServerModal({ open, config, onClose, onSave, onReset }: ServerMo
             <input type="checkbox" checked={form.secure} onChange={e => set('secure', e.target.checked)} />
             <span>SECURE (WSS/HTTPS)</span>
           </label>
-        </div>
+        </div>}
 
         <label style={{ display: 'block', marginTop: 8 }}>
           <span className="field-label">ICE SERVER URLs (comma or newline separated)</span>

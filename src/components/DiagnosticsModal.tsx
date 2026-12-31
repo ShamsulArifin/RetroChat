@@ -33,6 +33,7 @@ export function DiagnosticsModal({ open, code, getInfo, onClose, onToast }: Diag
     `Remote candidates: ${info.remoteCandidates.join(', ') || '(none)'}`,
     `Selected pair: ${info.selectedPair || '(none)'}`,
     `ICE servers: ${info.iceServers.join(', ') || '(none)'}`,
+    `Transport: ${info.transport} | Broker connected: ${info.brokerConnected}`,
     `UA: ${info.userAgent}`,
   ].join('\n') : 'No connection data';
 

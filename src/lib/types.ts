@@ -56,6 +56,8 @@ export type MyStatus = 'INIT' | 'ONLINE' | 'OFFLINE' | 'ERROR';
 export type ConnStatus = 'connecting' | 'connected' | 'offline' | 'error';
 
 export interface ServerConfig {
+  transport: 'mqtt' | 'peerjs';
+  mqttUrl: string;
   host: string;
   port: number;
   path: string;
@@ -63,6 +65,25 @@ export interface ServerConfig {
   iceText: string;
   turnUser: string;
   turnCred: string;
+}
+
+export interface DataConnectionLike {
+  peer: string;
+  open: boolean;
+  metadata?: unknown;
+  peerConnection: RTCPeerConnection;
+  on(event: string, cb: (...args: any[]) => void): unknown;
+  send(data: unknown): void;
+  close(): void;
+}
+
+export interface PeerLike {
+  destroyed: boolean;
+  disconnected?: boolean;
+  on(event: string, cb: (...args: any[]) => void): unknown;
+  connect(id: string, options?: { reliable?: boolean; metadata?: unknown }): DataConnectionLike;
+  destroy(): void;
+  reconnect(): void;
 }
 
 export interface PacketBase {
@@ -94,6 +115,7 @@ export type PeerEvent =
   | { type: 'conn-status'; code: string; status: ConnStatus; verified: boolean }
   | { type: 'handshake-done'; code: string; verified: boolean; isOutgoing: boolean; handle: string }
   | { type: 'peer-handle'; code: string; handle: string }
+  | { type: 'dial'; code: string; isOutgoing: boolean }
   | { type: 'handshake-rejected'; code: string; reason: string }
   | { type: 'message'; code: string; message: ChatMessage }
   | { type: 'ack'; code: string; id: string }
@@ -114,6 +136,8 @@ export interface DiagnosticInfo {
   remoteCandidates: string[];
   selectedPair: string;
   iceServers: string[];
+  transport: string;
+  brokerConnected: boolean;
   userAgent: string;
 }
 

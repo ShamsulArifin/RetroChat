@@ -22,7 +22,7 @@ export function VercelModal({ open, onClose }: VercelModalProps) {
           <div>2. Import it on vercel.com.</div>
           <div>3. Framework: Vite · Build: npm run build · Output: dist</div>
         </div>
-        <p>Messaging uses direct WebRTC DataChannels. By default the PeerJS public cloud broker handles signaling; use <strong>⚙ SERVER</strong> for your own PeerServer and STUN/TURN relays. Chat logs, contacts, keys, and your 6-char node code persist locally in <code>localStorage</code>. Set the same <strong>KEY</strong> on both peers to verify identity.</p>
+        <p>Messaging uses direct WebRTC DataChannels. Signaling defaults to a public MQTT WebSocket relay (more reliable than PeerJS cloud); use <strong>⚙ SERVER</strong> for a custom broker, STUN/TURN relays, or PeerJS compatibility. Chat logs, contacts, keys, and your 6-char node code persist locally in <code>localStorage</code>. Set the same <strong>KEY</strong> on both peers to verify identity.</p>
       </div>
       <div className="modal-actions">
         <button type="button" className="retro-btn retro-btn-primary btn-xs" style={{ padding: '0.375rem 1rem' }} onClick={onClose}>GOT IT [OK]</button>

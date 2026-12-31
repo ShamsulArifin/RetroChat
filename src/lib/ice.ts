@@ -8,6 +8,11 @@ export const PEERJS_DEFAULT_TURN: RTCIceServer = {
   credential: 'peerjsp',
 };
 
+export const DEFAULT_ICE_SERVERS: RTCIceServer[] = [
+  { urls: 'stun:stun.l.google.com:19302' },
+  PEERJS_DEFAULT_TURN,
+];
+
 /**
  * True when PeerJS should be constructed without a custom `config`, so it uses
  * its built-in DEFAULT_CONFIG (STUN + TURN + unified-plan). Overriding

@@ -1,7 +1,7 @@
 {
   "name": "retro-chat",
   "private": true,
-  "version": "1.2.1",
+  "version": "1.3.0",
   "type": "module",
   "description": "RETRO.CHAT — P2P terminal messenger with WebRTC DataChannels, verified links, offline queue and image sharing",
   "scripts": {
@@ -12,6 +12,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "mqtt": "^5.18.1",
     "peerjs": "^1.5.5",
     "react": "^19.2.0",
     "react-dom": "^19.2.0"
