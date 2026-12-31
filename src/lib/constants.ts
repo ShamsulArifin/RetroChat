@@ -50,16 +50,17 @@ export const DEFAULT_ICE_TEXT = [
   'stun:stun.cloudflare.com:3478',
 ].join('\n');
 
-// Free public TURN relay (Metered Open Relay) for restrictive NAT / firewalls.
+// Free static-auth TURN relay (Metered Open Relay) for restrictive NAT / firewalls.
 // WebRTC DataChannel traffic remains DTLS-encrypted end-to-end through the relay.
+// HMAC credentials are generated locally in turn.ts (username 'AUTO' triggers this).
 export const PUBLIC_TURN_ICE_TEXT = [
   DEFAULT_ICE_TEXT,
-  'turn:openrelay.metered.ca:80',
-  'turn:openrelay.metered.ca:443',
-  'turns:openrelay.metered.ca:443?transport=tcp',
+  'turn:staticauth.openrelay.metered.ca:80',
+  'turn:staticauth.openrelay.metered.ca:443',
+  'turns:staticauth.openrelay.metered.ca:443?transport=tcp',
 ].join('\n');
-export const PUBLIC_TURN_USER = 'openrelayproject';
-export const PUBLIC_TURN_CRED = 'openrelayproject';
+export const PUBLIC_TURN_USER = 'AUTO';
+export const PUBLIC_TURN_CRED = 'AUTO';
 export const MAX_CONTACTS = 40;
 export const MAX_HISTORY_PER_THREAD = 300;
 export const MAX_IMAGES_PER_THREAD = 8;

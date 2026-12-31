@@ -4,7 +4,7 @@ import {
   MAX_AUTO_RETRIES, PEER_PREFIX, SIGNALING_TIMEOUT, TYPING_TIMEOUT,
 } from './constants';
 import { randomNonce, verifyDigest } from './crypto';
-import { buildIceServers, DEFAULT_ICE_SERVERS, useDefaultPeerConfig } from './ice';
+import { resolveIceServers, useDefaultPeerConfig } from './ice';
 import { MqttPeer } from './mqttPeer';
 import { imageChunks, reassembleImage, validateChunkCount } from './image';
 import { makeId, sanitizePeerCode } from './text';
@@ -51,6 +51,7 @@ export class RetroPeerManager {
   private autoRetry = new Map<string, { attempts: number; timer?: ReturnType<typeof setTimeout> }>();
   private autoBlocked = new Set<string>();
   private dialingCode = '';
+  private startSeq = 0;
 
   constructor(
     private readonly ctx: PeerContext,
@@ -82,9 +83,7 @@ export class RetroPeerManager {
     } catch { /* stats optional */ }
 
     const cfg = this.ctx.getServerConfig();
-    const iceServers = (useDefaultPeerConfig(cfg)
-      ? DEFAULT_ICE_SERVERS
-      : buildIceServers(cfg.iceText, cfg.turnUser, cfg.turnCred))
+    const iceServers = (await resolveIceServers(cfg))
       .flatMap(s => Array.isArray(s.urls) ? s.urls : [s.urls]);
 
     return {
@@ -106,7 +105,8 @@ export class RetroPeerManager {
     };
   }
 
-  start(): void {
+  async start(): Promise<void> {
+    const seq = ++this.startSeq;
     this.destroy();
     this.ctx.getContactCodes().forEach(code => {
       if (code !== LOOPBACK_CODE) this.setConnStatus(code, 'offline');
@@ -123,16 +123,16 @@ export class RetroPeerManager {
     const peerId = PEER_PREFIX + this.ctx.getMyCode();
 
     this.setMyStatus('INIT', 'CONNECTING...');
+    const iceServers = await resolveIceServers(cfg);
+    if (seq !== this.startSeq) return; // a newer start() superseded this one
+
     try {
       if (cfg.transport === 'peerjs') {
         // Legacy PeerJS cloud broker option. On default settings, omit `config`
-        // entirely so PeerJS uses its built-in DEFAULT_CONFIG (STUN + TURN).
+        // entirely so PeerJS uses its built-in DEFAULT_CONFIG.
         const options: Record<string, unknown> = { debug: 0 };
         if (!useDefaultPeerConfig(cfg)) {
-          options.config = {
-            sdpSemantics: 'unified-plan',
-            iceServers: buildIceServers(cfg.iceText, cfg.turnUser, cfg.turnCred),
-          };
+          options.config = { sdpSemantics: 'unified-plan', iceServers };
         }
         if (host) {
           options.host = host;
@@ -142,9 +142,6 @@ export class RetroPeerManager {
         }
         this.peer = new Peer(peerId, options) as unknown as PeerLike;
       } else {
-        const iceServers = useDefaultPeerConfig(cfg)
-          ? DEFAULT_ICE_SERVERS
-          : buildIceServers(cfg.iceText, cfg.turnUser, cfg.turnCred);
         this.peer = new MqttPeer(peerId, {
           iceConfig: {
             iceServers,

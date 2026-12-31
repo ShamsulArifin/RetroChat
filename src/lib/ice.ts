@@ -1,7 +1,8 @@
 import { DEFAULT_ICE_TEXT } from './constants';
+import { getStaticTurnServers, usesDeadOpenRelay } from './turn';
 import type { ServerConfig } from './types';
 
-/** PeerJS 1.5.5 built-in TURN relays, used when no custom TURN is configured. */
+/** PeerJS 1.5.5 built-in TURN relays (dead as of 2026; kept for legacy config only). */
 export const PEERJS_DEFAULT_TURN: RTCIceServer = {
   urls: ['turn:eu-0.turn.peerjs.com:3478', 'turn:us-0.turn.peerjs.com:3478'],
   username: 'peerjs',
@@ -10,23 +11,13 @@ export const PEERJS_DEFAULT_TURN: RTCIceServer = {
 
 export const DEFAULT_ICE_SERVERS: RTCIceServer[] = [
   { urls: 'stun:stun.l.google.com:19302' },
-  PEERJS_DEFAULT_TURN,
-  // TCP/TLS TURN relay on port 443 works on networks that block UDP 3478
-  {
-    urls: [
-      'turn:openrelay.metered.ca:80',
-      'turn:openrelay.metered.ca:443',
-      'turns:openrelay.metered.ca:443?transport=tcp',
-    ],
-    username: 'openrelayproject',
-    credential: 'openrelayproject',
-  },
+  { urls: 'stun:stun.cloudflare.com:3478' },
+  // Live TURN relay credentials are generated dynamically by resolveIceServers()
 ];
 
 /**
  * True when PeerJS should be constructed without a custom `config`, so it uses
- * its built-in DEFAULT_CONFIG (STUN + TURN + unified-plan). Overriding
- * iceServers with STUN-only breaks NAT traversal that worked in v1.0.
+ * its built-in DEFAULT_CONFIG. Only relevant to the legacy `peerjs` transport.
  */
 export function useDefaultPeerConfig(cfg: ServerConfig): boolean {
   return !cfg.host.trim() && cfg.iceText.trim() === DEFAULT_ICE_TEXT && !cfg.turnUser.trim();
@@ -42,7 +33,22 @@ export function buildIceServers(iceText: string, turnUser: string, turnCred: str
   else servers.push({ urls: 'stun:stun.l.google.com:19302' });
 
   if (turn.length) servers.push({ urls: turn.length === 1 ? turn[0] : turn, username: turnUser, credential: turnCred });
-  else servers.push(PEERJS_DEFAULT_TURN);
-
   return servers;
+}
+
+/**
+ * Resolves the RTCIceServer list, always including a working TURN relay.
+ * Old free relays (PeerJS TURN / openrelay.metered.ca) are dead, so they are
+ * replaced with Metered's live static-auth TURN with fresh HMAC credentials.
+ */
+export async function resolveIceServers(cfg: ServerConfig): Promise<RTCIceServer[]> {
+  if (cfg.turnUser.trim() === 'AUTO' || useDefaultPeerConfig(cfg) || usesDeadOpenRelay(cfg.iceText)) {
+    const urls = cfg.iceText.split(/[\n,]+/).map(s => s.trim())
+      .filter(u => /^stuns?:/i.test(u) && !usesDeadOpenRelay(u));
+    const stun = urls.length
+      ? [{ urls: urls.length === 1 ? urls[0] : urls }]
+      : DEFAULT_ICE_SERVERS;
+    return [...stun, ...(await getStaticTurnServers())];
+  }
+  return buildIceServers(cfg.iceText, cfg.turnUser, cfg.turnCred);
 }

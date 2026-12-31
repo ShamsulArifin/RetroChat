@@ -235,7 +235,7 @@ export default function App() {
   useEffect(() => {
     const manager = new RetroPeerManager(peerContextRef.current, handlePeerEvent);
     managerRef.current = manager;
-    manager.start();
+    void manager.start();
     const unbind = bindViewportSync(() => {
       const log = document.querySelector<HTMLElement>('.messages');
       if (log) log.scrollTop = log.scrollHeight;
